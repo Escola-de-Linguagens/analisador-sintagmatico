@@ -64,7 +64,10 @@ th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);verti
 .key div{display:flex;gap:10px;align-items:flex-start;font-size:15px}
 .sw{flex:none;width:22px;height:22px;border-radius:6px;margin-top:2px}
 .small{font-size:13px;color:var(--mute)}
-pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:12px;font-size:13px;max-height:320px}
+pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:12px;padding-top:48px;font-size:13px;max-height:420px;overflow:auto;margin:0}
+.anot{margin-top:10px}.anot>summary{cursor:pointer;min-height:32px;display:inline-flex;align-items:center}
+.code{position:relative;margin-top:8px}
+.cpy{position:absolute;top:8px;right:8px;min-height:34px;padding:0 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center;background:var(--bg)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r 0.8s linear infinite;vertical-align:-2px}
 @keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
@@ -205,10 +208,12 @@ function render(a,raw){
   const notas=(a.notas||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('');
   const alt=(a.leituras||[]).length?`<p class="note"><b>Outras leituras sustentadas pelo texto:</b> ${a.leituras.map(esc).join(' · ')}</p>`:'';
   const morf=(a.morfologia||[]).length?`<h2 style="margin-top:26px;font-size:22px">Quadro morfológico</h2><table class="stack"><thead><tr><th>Trecho</th><th>Classe ou formação</th><th>Relação mostrada na árvore</th></tr></thead><tbody>${a.morfologia.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
-  const js=raw?`<div class="row"><button class="ghost" id="cp" type="button">Copiar Anotação (JSON)</button><span class="small" id="cpm"></span></div><details style="margin-top:10px"><summary class="small">Ver Anotação Estruturada</summary><pre>${esc(JSON.stringify(raw,null,2))}</pre></details>`:'';
+  const js=raw?`<div class="row"><button class="ghost" data-copy type="button">Copiar Anotação (JSON)</button><span class="small cpm" aria-live="polite"></span></div><details class="anot"><summary class="small">Ver Anotação Estruturada</summary><div class="code"><button class="ghost cpy" data-copy type="button" aria-label="Copiar a Anotação Estruturada"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copiar</span></button><pre>${esc(JSON.stringify(raw,null,2))}</pre></div></details>`:'';
   out.innerHTML=`<p class="frase">${esc(a.frase)}</p><div class="meta"><span class="badge ${st[1]}">${esc(st[0])}</span>${a.predicado?`<span>${esc(a.predicado)}</span>`:''}</div>${a.motivo?`<p class="note">${esc(a.motivo)}</p>`:''}${warn}${notas}${alt}${root?`<div class="tree">${node(root,'SN')}</div>`:''}${morf}${js}`;
-  const cp=document.getElementById('cp');
-  if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(raw,null,2));cpm.textContent='Copiado.'}catch(e){cpm.textContent='Não foi possível copiar; abra a anotação abaixo.'}};
+  out.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+    const m=out.querySelector('.cpm'),lab=b.querySelector('span');
+    try{await navigator.clipboard.writeText(JSON.stringify(raw,null,2));m.textContent='Copiado.';if(lab){lab.textContent='Copiado';setTimeout(()=>lab.textContent='Copiar',1800)}}
+    catch(e){m.textContent='Não foi possível copiar; selecione o texto da anotação.'}});
 }
 
 const chips=document.getElementById('chips'),out=document.getElementById('out'),q=document.getElementById('q'),go=document.getElementById('go'),cap=document.getElementById('cap');
