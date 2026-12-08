@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://*.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://analisador-sintagmatico.vitoriapena.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Analisador Sintagmático</title>
@@ -196,7 +196,7 @@ function validate(a,frase){
 }
 
 // Endereço do Worker: preencher depois do deploy.
-const API='__WORKER_URL__/analisar';
+const API='https://analisador-sintagmatico.vitoriapena.workers.dev/analisar';
 const code=document.getElementById('code');
 let ctl=null;
 try{code.value=sessionStorage.getItem('codigo')||''}catch(e){}
