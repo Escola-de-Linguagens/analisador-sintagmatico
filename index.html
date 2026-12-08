@@ -185,8 +185,12 @@ const STATUS={modelo:['Análise-modelo das Regras V4',''],candidato:['Exemplo ca
 
 function node(n,scope){
   const kids=n.c||[];
-  if(n.k==='nuc'||n.k==='base'){
-    return `<div class="leaf ${n.k==='nuc'?'nuc':''} in-${scope}"><span class="w">${esc(n.t)}</span><span class="l"><b>${esc(n.r)}</b>${n.f?' · '+esc(n.f):''}</span></div>`;
+  // Um bloco sem elementos internos é desenhado como elemento simples.
+  const leaf=n.k==='nuc'||n.k==='base'||(n.k!=='O'&&!kids.length);
+  if(leaf){
+    const nuc=n.k==='nuc'||(n.k!=='base'&&/núcleo/i.test(n.r||''));
+    const sc=n.k==='SN'||n.k==='SV'?n.k:scope;
+    return `<div class="leaf ${nuc?'nuc':''} in-${sc}"><span class="w">${esc(n.t)}</span><span class="l"><b>${esc(n.r)}</b>${n.f?' · '+esc(n.f):''}</span></div>`;
   }
   const s=n.k==='SN'||n.k==='SV'?n.k:scope;
   const count=(n.k==='SN'||n.k==='SV')?` <span>${n.k} - ${kids.length}</span>`:'';
@@ -223,7 +227,18 @@ function validate(a,frase){
     const walk=n=>{if(!n||typeof n!=='object')return;if(!K.includes(n.k))av.push(`Tipo de nó desconhecido: ${n.k}`);
       if(n.t&&!F.includes(norm(n.t)))av.push(`O trecho «${n.t}» não aparece na frase original.`);(n.c||[]).forEach(walk)};
     walk(a.arvore);
-    (a.morfologia||[]).forEach(r=>{if(!Array.isArray(r)||r.length!==3)av.push('Linha do quadro morfológico fora do formato.')});
+    // Sujeito subentendido só quando a oração principal não tem sujeito expresso.
+    const topo=(a.arvore&&a.arvore.c)||[];
+    if(a.sujeito&&topo.some(n=>n&&(n.r==='SN1'||/sujeito/i.test(n.f||''))))
+      av.push(`Sujeito subentendido «${a.sujeito}» informado, mas a oração já tem sujeito expresso.`);
+    // O quadro morfológico usa os mesmos trechos da árvore.
+    const T=new Set();const col=n=>{if(!n||typeof n!=='object')return;if(n.t)T.add(norm(n.t));(n.c||[]).forEach(col)};col(a.arvore);
+    (a.morfologia||[]).forEach(r=>{
+      if(!Array.isArray(r)||r.length!==3){av.push('Linha do quadro morfológico fora do formato.');return}
+      const t0=norm(String(r[0]).split(/,\s*em\s*«/)[0].replace(/[«»]/g,''));
+      if(!T.has(t0))av.push(`O trecho «${r[0]}» do quadro morfológico não é um bloco da árvore.`);
+      for(const m of String(r[2]).matchAll(/«([^»]+)»/g))if(!T.has(norm(m[1])))av.push(`A relação do quadro cita «${m[1]}», que não é um bloco da árvore.`);
+    });
   }
   return av.map(x=>'Validação: '+x);
 }
