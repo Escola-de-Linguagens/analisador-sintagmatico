@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://analisador-sintagmatico.vitoriapena.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
+<script>try{const t=localStorage.getItem('tema');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Analisador Sintagmático</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -75,7 +76,12 @@ pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;paddi
 .gcard input{flex:none;width:100%}
 .gcard .err{color:var(--warn);min-height:1.5em;margin:4px 0 0;font-size:15px}
 .linkbtn{background:none;border:0;color:var(--sn);font-weight:500;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
-.acesso{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute);margin:-8px 0 16px}
+.acesso{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.tema{display:inline-flex;border:1px solid var(--rule);border-radius:99px;padding:3px;gap:2px}
+.tema button{background:none;color:var(--mute);min-height:36px;padding:0 14px;font-size:14px;font-weight:500;border-radius:99px}
+.tema button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+.gcard .tema{margin-top:18px}
 .acesso .linkbtn{min-height:32px;font-size:14px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.kids{padding:8px;gap:8px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
@@ -89,11 +95,12 @@ pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;paddi
     <p class="err" id="gerr" aria-live="polite"></p>
   </form>
   <button class="linkbtn" id="gskip" type="button">Ver só as análises-modelo, sem código</button>
+  <div><div class="tema" role="group" aria-label="Tema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="light">Claro</button><button type="button" data-t="dark">Escuro</button></div></div>
 </div></section>
 <section class="band"><div class="wrap">
+  <div class="topo"><div class="acesso" id="acesso"></div><div class="tema" role="group" aria-label="Tema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="light">Claro</button><button type="button" data-t="dark">Escuro</button></div></div>
   <h1>Analisador Sintagmático</h1>
   <p class="lede">Árvore de relações sintagmáticas segundo as Regras do Analisador (Escola de Linguagens · Linguagem 5.0, v1.4). Escolha uma análise-modelo ou digite uma frase para gerar uma <b>Análise Candidata</b>, que ainda precisa ser revisada pela especialista.</p>
-  <div class="acesso" id="acesso"></div>
   <form id="f">
     <input id="q" aria-label="Frase para analisar" placeholder="Digite uma frase em português…" autocomplete="off">
     <button id="go" type="submit">Analisar</button>
@@ -218,6 +225,13 @@ function validate(a,frase){
 // Endereço do Worker: preencher depois do deploy.
 const API='https://analisador-sintagmatico.vitoriapena.workers.dev/analisar';
 let codigo='',ctl=null;
+function setTema(t,salvar){
+  if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else{delete document.documentElement.dataset.theme;t='auto'}
+  document.querySelectorAll('.tema button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  if(salvar){try{t==='auto'?localStorage.removeItem('tema'):localStorage.setItem('tema',t)}catch(e){}}
+}
+setTema(document.documentElement.dataset.theme||'auto');
+document.addEventListener('click',e=>{const b=e.target.closest('.tema button');if(b)setTema(b.dataset.t,true)});
 const gate=document.getElementById('gate'),gf=document.getElementById('gf'),gcode=document.getElementById('gcode'),gbtn=document.getElementById('gbtn'),gerr=document.getElementById('gerr'),acesso=document.getElementById('acesso');
 try{codigo=sessionStorage.getItem('codigo')||''}catch(e){}
 cap.textContent='As frases digitadas são analisadas pelo Sabiazinho 4 (Maritaca) e conferidas pela página antes de aparecer.';
