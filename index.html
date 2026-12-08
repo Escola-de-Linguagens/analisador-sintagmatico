@@ -57,6 +57,31 @@ summary b{font-weight:600}summary .q{opacity:.85;font-style:italic}
 .leaf .w{font-family:Literata,Georgia,serif;font-size:19px;display:block}
 .leaf .l{font-size:13px;display:block}.leaf .l b{font-weight:600}
 .ghost-subj{border:2px dashed var(--ox);border-radius:10px;padding:8px 12px;color:var(--mute);font-size:15px}
+/* Diagrama em árvore: rótulos ligados por linhas, de cima para baixo. É a vista padrão. */
+.vista{display:inline-flex;border:1px solid var(--rule);border-radius:99px;padding:3px;gap:2px;margin:0 0 14px}
+.vista button{background:none;color:var(--mute);min-height:36px;padding:0 14px;border-radius:99px;font-weight:500;font-size:14px;display:inline-flex;gap:6px;align-items:center}.vista button:hover{color:var(--ink)}
+.vista button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+:root:not([data-vista=blocos]) .tree{display:none}:root[data-vista=blocos] .dg{display:none}
+.dg{overflow-x:auto;padding-bottom:10px;--ln:color-mix(in srgb,var(--mute) 70%,transparent)}
+.dg>ul{width:max-content;margin-inline:auto;padding-top:0}
+.dg ul{display:flex;justify-content:center;list-style:none;margin:0;padding:18px 0 0;position:relative}
+.dg ul:empty{display:none}
+.dg ul ul::before{content:"";position:absolute;top:0;left:50%;height:18px;border-left:1.5px solid var(--ln)}
+.dg li{display:flex;flex-direction:column;align-items:center;position:relative;padding:18px 5px 0}
+.dg li::before,.dg li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:18px;border-top:1.5px solid var(--ln)}
+.dg li::after{right:auto;left:50%;border-left:1.5px solid var(--ln)}
+.dg li:only-child::before{display:none}.dg li:only-child::after{border-top:0}
+.dg li:first-child::before,.dg li:last-child::after{border:0}
+.dg li:last-child:not(:only-child)::before{border-right:1.5px solid var(--ln);border-radius:0 8px 0 0}
+.dg li:first-child:not(:only-child)::after{border-radius:8px 0 0 0}
+.dg>ul>li{padding-top:0}.dg>ul>li::before,.dg>ul>li::after{display:none}
+.dg .dn{background:var(--c);color:#fff;min-height:0;padding:6px 12px;border-radius:8px;font-weight:400;font-size:14px;line-height:1.3;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.dg .dn b{font-weight:600}.dg .dn .cnt{font-size:12px;opacity:.85}.dg .dn .fn{font-size:12.5px;opacity:.92;max-width:24ch}
+.dg .dn[aria-expanded=false]{outline:2px dashed var(--c);outline-offset:2px}
+.dg .q{display:none;font-family:Literata,Georgia,serif;font-size:15px;color:var(--mute);margin-top:6px;max-width:30ch;text-align:center}
+.dg .dn[aria-expanded=false]~.q{display:block}.dg .dn[aria-expanded=false]~ul{display:none}
+.dg .leaf{text-align:center;max-width:26ch}.dg .leaf .w{margin:1px 0}
+.dg .ghost-subj{text-align:center}
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}th{font-weight:600;color:var(--mute);font-size:13px}
 .sec{border-top:1px solid var(--rule)}
@@ -142,7 +167,7 @@ textarea:focus,.cats input:focus-visible,.decb:focus-visible{outline:3px solid v
     <div><span class="sw" style="background:var(--nuc)"></span><span><b>Núcleo</b>: núcleo do SN ou do SV. No predicado verbo-nominal, os dois núcleos.</span></div>
     <div><span class="sw" style="border:2px dashed var(--ox)"></span><span><b>[sujeito]</b>: sujeito subentendido, recuperado pela flexão.</span></div>
   </div>
-  <p class="small">«SN - 2» e «SV - 3» contam os elementos expressos no primeiro nível do bloco. Clique no cabeçalho de um bloco para recolhê-lo ou expandi-lo.</p>
+  <p class="small">«SN - 2» e «SV - 3» contam os elementos expressos no primeiro nível do bloco. A análise abre no <b>Diagrama</b>; use o botão <b>Blocos</b> acima da análise para ver os blocos encaixados (a escolha fica guardada neste navegador). No diagrama, clique num rótulo (SN1, SV…) para recolher ou expandir o ramo; nos blocos, clique no cabeçalho.</p>
 </div></section>
 
 <script>
@@ -213,6 +238,33 @@ function node(n,scope){
   return `<details class="blk k-${esc(n.k)} in-${s}" open><summary><b>${esc(n.r)}</b>${count}${n.f?` <span>${esc(n.f)}</span>`:''} <span class="q">«${esc(n.t)}»</span></summary><div class="kids">${n.ghost||''}${kids.map(c=>node(c,s)).join('')}</div></details>`;
 }
 
+// Mesma árvore desenhada como diagrama: rótulo em cima, ramos ligados por linhas, palavras embaixo.
+function dnode(n,scope){
+  const kids=n.c||[];
+  const leaf=n.k==='nuc'||n.k==='base'||(n.k!=='O'&&!kids.length);
+  if(leaf){
+    const nuc=n.k==='nuc'||(n.k!=='base'&&/núcleo/i.test(n.r||''));
+    const sc=n.k==='SN'||n.k==='SV'?n.k:scope;
+    return `<li><div class="leaf ${nuc?'nuc':''} in-${sc}"><span class="l"><b>${esc(n.r)}</b></span><span class="w">${esc(n.t)}</span>${n.f?`<span class="l">${esc(n.f)}</span>`:''}</div></li>`;
+  }
+  const s=n.k==='SN'||n.k==='SV'?n.k:scope;
+  const count=(n.k==='SN'||n.k==='SV')?`<span class="cnt">${n.k} - ${kids.length}</span>`:'';
+  return `<li><button type="button" class="dn k-${esc(n.k)} in-${s}" aria-expanded="true" title="«${esc(n.t)}» · clique para recolher ou expandir"><b>${esc(n.r)}</b>${count}${n.f?`<span class="fn">${esc(n.f)}</span>`:''}</button><span class="q">«${esc(n.t)}»</span><ul>${n.ghost?`<li>${n.ghost}</li>`:''}${kids.map(c=>dnode(c,s)).join('')}</ul></li>`;
+}
+
+// Vista escolhida (diagrama é o padrão), guardada no navegador.
+function setVista(v,salvar){
+  if(v==='blocos')document.documentElement.dataset.vista='blocos';else{delete document.documentElement.dataset.vista;v='diagrama'}
+  document.querySelectorAll('.vista button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  if(salvar){try{v==='diagrama'?localStorage.removeItem('vista'):localStorage.setItem('vista',v)}catch(e){}}
+}
+try{if(localStorage.getItem('vista')==='blocos')document.documentElement.dataset.vista='blocos'}catch(e){}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.vista button');if(b){setVista(b.dataset.v,true);return}
+  const d=e.target.closest('.dg .dn');if(d)d.setAttribute('aria-expanded',d.getAttribute('aria-expanded')==='false'?'true':'false');
+});
+const VISTA=`<div class="vista" role="group" aria-label="Visualização"><button type="button" data-v="diagrama"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>Diagrama</button><button type="button" data-v="blocos"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><rect x="5" y="9" width="6" height="9" rx="1"/><rect x="13" y="9" width="6" height="9" rx="1"/></svg>Blocos</button></div>`;
+
 function render(a,raw){
   const st=STATUS[a.status]||STATUS.candidata;
   const root=a.arvore?{...a.arvore}:null;
@@ -222,7 +274,8 @@ function render(a,raw){
   const alt=(a.leituras||[]).length?`<p class="note"><b>Outras leituras sustentadas pelo texto:</b> ${a.leituras.map(esc).join(' · ')}</p>`:'';
   const morf=(a.morfologia||[]).length?`<h2 style="margin-top:26px;font-size:22px">Quadro morfológico</h2><table class="stack"><thead><tr><th>Trecho</th><th>Classe ou formação</th><th>Relação mostrada na árvore</th></tr></thead><tbody>${a.morfologia.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
   const js=raw?`<div class="row"><button class="ghost" data-copy type="button">Copiar Anotação (JSON)</button><span class="small cpm" aria-live="polite"></span></div><details class="anot"><summary class="small">Ver Anotação Estruturada</summary><div class="code"><button class="ghost cpy" data-copy type="button" aria-label="Copiar a Anotação Estruturada"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copiar</span></button><pre>${esc(JSON.stringify(raw,null,2))}</pre></div></details>`:'';
-  out.innerHTML=`<p class="frase">${esc(a.frase)}</p><div class="meta"><span class="badge ${st[1]}">${esc(st[0])}</span>${a.predicado?`<span>${esc(a.predicado)}</span>`:''}</div>${a.motivo?`<p class="note">${esc(a.motivo)}</p>`:''}${warn}${notas}${alt}${root?`<div class="tree">${node(root,'SN')}</div>`:''}${morf}${js}`;
+  out.innerHTML=`<p class="frase">${esc(a.frase)}</p><div class="meta"><span class="badge ${st[1]}">${esc(st[0])}</span>${a.predicado?`<span>${esc(a.predicado)}</span>`:''}</div>${a.motivo?`<p class="note">${esc(a.motivo)}</p>`:''}${warn}${notas}${alt}${root?`${VISTA}<div class="dg" aria-label="Diagrama em árvore"><ul>${dnode(root,'SN')}</ul></div><div class="tree">${node(root,'SN')}</div>`:''}${morf}${js}`;
+  setVista(document.documentElement.dataset.vista||'diagrama');
   out.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
     const m=out.querySelector('.cpm'),lab=b.querySelector('span');
     try{await navigator.clipboard.writeText(JSON.stringify(raw,null,2));m.textContent='Copiado.';if(lab){lab.textContent='Copiado';setTimeout(()=>lab.textContent='Copiar',1800)}}
