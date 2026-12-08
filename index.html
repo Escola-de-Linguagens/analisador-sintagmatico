@@ -224,6 +224,27 @@ pick(0);
 
 
 const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+// Monta a árvore a partir da lista plana "nos" (id + pai) devolvida pelo modelo.
+function montar(a){
+  const er=[];
+  if(!a||typeof a!=='object')return{arvore:null,erros:er};
+  if(a.arvore&&!a.nos)return{arvore:a.arvore,erros:er};
+  const nos=Array.isArray(a.nos)?a.nos:[],M=new Map();
+  for(const n of nos){
+    if(!n||typeof n!=='object'||n.id==null){er.push('Há um nó sem id.');continue}
+    const id=String(n.id);
+    if(M.has(id))er.push(`O id ${id} aparece mais de uma vez.`);
+    M.set(id,{k:n.k,r:n.r,t:n.t,f:n.f,c:[],_id:id,_pai:n.pai==null?null:String(n.pai)});
+  }
+  const raizes=[...M.values()].filter(n=>n._pai===null);
+  if(a.status!=='inconclusiva'&&raizes.length!==1)er.push(`A árvore precisa de exatamente uma raiz; vieram ${raizes.length}.`);
+  for(const n of M.values()){if(n._pai===null)continue;const p=M.get(n._pai);if(!p)er.push(`O nó ${n._id} aponta para um pai inexistente (${n._pai}).`);else p.c.push(n)}
+  const raiz=raizes[0]||null,seen=new Set();
+  const go=n=>{if(seen.has(n._id))return;seen.add(n._id);n.c.forEach(go)};if(raiz)go(raiz);
+  if(raiz&&seen.size!==M.size)er.push('Há nós que não se ligam à raiz (ciclo ou pai errado).');
+  return{arvore:raiz,erros:er};
+}
+
 function validate(a,frase){
   const av=[],F=norm(frase),K=['O','SN','SV','G','nuc','base'];
   if(!a||typeof a!=='object')return['A resposta não é um objeto JSON.'];
@@ -232,6 +253,15 @@ function validate(a,frase){
     const walk=n=>{if(!n||typeof n!=='object')return;if(!K.includes(n.k))av.push(`Tipo de nó desconhecido: ${n.k}`);
       if(n.t&&!F.includes(norm(n.t)))av.push(`O trecho «${n.t}» não aparece na frase original.`);(n.c||[]).forEach(walk)};
     walk(a.arvore);
+    // Rótulos e grupos conforme as Regras V4.
+    const regra=(n,pai)=>{if(!n||typeof n!=='object')return;const kids=n.c||[];
+      if(n.k==='SN'&&!/^SN\d+$/.test(n.r||''))av.push(`Bloco SN «${n.t||''}» sem número (SN1, SN2, SN3…).`);
+      if(n.k==='SV'&&n.r!=='SV')av.push(`Bloco SV com rótulo «${n.r||''}».`);
+      if(n.k==='G'&&!n.t)av.push(`Grupo «${n.r||''}» sem trecho.`);
+      if(n.k==='G'&&kids.length===1)av.push(`Grupo «${n.r||n.t||''}» com um só elemento; deveria ser um elemento simples.`);
+      if(pai&&pai.t&&n.t&&!norm(pai.t).includes(norm(n.t)))av.push(`O trecho «${n.t}» não está dentro do bloco «${pai.t}».`);
+      kids.forEach(c=>regra(c,n))};
+    regra(a.arvore,null);
     // Sujeito subentendido só quando a oração principal não tem sujeito expresso.
     const topo=(a.arvore&&a.arvore.c)||[];
     if(a.sujeito&&topo.some(n=>n&&(n.r==='SN1'||/sujeito/i.test(n.f||''))))
@@ -295,9 +325,11 @@ document.getElementById('f').addEventListener('submit',async e=>{
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw{code:d.erro||'http_'+r.status};
     const a=d.anotacao;
-    if(!a){render({frase,status:'inconclusiva',motivo:'O modelo não devolveu uma anotação em JSON válido.',_avisos:[]},{bruto:d.bruto,uso:d.uso});return}
-    const av=validate(a,frase);
-    const view={...a,frase,_avisos:av};
+    if(!a){render({frase,status:'inconclusiva',motivo:`O modelo não devolveu uma anotação em JSON válido${d.uso&&d.uso.tentativas>1?', nem na segunda tentativa':''}.`,_avisos:[]},{bruto:d.bruto,uso:d.uso});return}
+    const {arvore,erros}=montar(a);
+    const a2={...a,arvore};
+    const av=[...erros.map(x=>'Validação: '+x),...validate(a2,frase)];
+    const view={...a2,frase,_avisos:av};
     if(av.length&&a.status!=='inconclusiva'){view.status='inconclusiva';view.motivo='A resposta não passou nas validações automáticas e não deve ser tratada como análise. A árvore aparece só para diagnóstico.'}
     render(view,{...a,_uso:d.uso});
   }catch(err){
