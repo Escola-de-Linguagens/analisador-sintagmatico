@@ -61,7 +61,7 @@ summary b{font-weight:600}summary .q{opacity:.85;font-style:italic}
 .vista{display:inline-flex;border:1px solid var(--rule);border-radius:99px;padding:3px;gap:2px;margin:0 0 14px}
 .vista button{background:none;color:var(--mute);min-height:36px;padding:0 14px;border-radius:99px;font-weight:500;font-size:14px;display:inline-flex;gap:6px;align-items:center}.vista button:hover{color:var(--ink)}
 .vista button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
-:root:not([data-vista=blocos]) .tree{display:none}:root[data-vista=blocos] .dg{display:none}
+:root:not([data-vista=blocos]) .tree{display:none}:root[data-vista=blocos] .dg:not(.sk){display:none}
 .dg{overflow-x:auto;padding-bottom:10px;--ln:color-mix(in srgb,var(--mute) 70%,transparent)}
 .dg>ul{width:max-content;margin-inline:auto;padding-top:0}
 .dg ul{display:flex;justify-content:center;list-style:none;margin:0;padding:18px 0 0;position:relative}
@@ -94,8 +94,25 @@ pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;paddi
 .code{position:relative;margin-top:8px}
 .cpy{position:absolute;top:8px;right:8px;min-height:34px;padding:0 12px;font-size:14px;display:inline-flex;gap:6px;align-items:center;background:var(--bg)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r 0.8s linear infinite;vertical-align:-2px}
-@keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+/* Movimento: enquanto o modelo analisa, a frase é "lida" palavra a palavra e uma árvore vazia brota de cima
+   para baixo e pulsa em onda; quando o resultado chega, o diagrama real brota na mesma ordem.
+   Só transform e opacity, curvas de saída, e nada disso com movimento reduzido. */
+:root{--sair:cubic-bezier(.2,.7,.3,1)}
+.frase.lendo span{display:inline-block;animation:ler calc(var(--n)*110ms + 1s) ease-in-out infinite;animation-delay:calc(var(--i)*110ms)}
+@keyframes ler{0%,55%,100%{opacity:.35}20%{opacity:1}}
+.load{margin-top:6px}
+.sk{pointer-events:none}
+.sk li{animation:brotar .42s var(--sair) both;animation-delay:calc(var(--d)*140ms)}
+.sk .skn{display:block;width:60px;height:30px;border-radius:8px;background:color-mix(in srgb,var(--ink) 11%,var(--bg));animation:pulsar 1.6s ease-in-out infinite;animation-delay:calc(var(--d)*180ms + .6s)}
+.sk .skn.f{width:68px;height:48px;border-radius:10px;background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
+.sk .skn.o{width:72px}
+@keyframes brotar{from{opacity:0;transform:translateY(-8px) scale(.94)}}
+@keyframes pulsar{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes surgir{from{opacity:0;transform:translateY(4px)}}
+.lmsg{animation:surgir .3s var(--sair) both}
+.dg.entra li{animation:brotar .34s var(--sair) both;animation-delay:calc(var(--d)*70ms)}
+.tree.entra{animation:surgir .3s var(--sair) both}
+@media(prefers-reduced-motion:reduce){.frase.lendo span,.sk li,.sk .skn,.lmsg,.dg.entra li,.tree.entra{animation:none}.sk .skn{opacity:.7}}
 #gate{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:24px max(5vw,16px);overflow:auto}
 #gate[hidden]{display:none}
 .gcard{width:min(100%,460px)}
@@ -239,17 +256,17 @@ function node(n,scope){
 }
 
 // Mesma árvore desenhada como diagrama: rótulo em cima, ramos ligados por linhas, palavras embaixo.
-function dnode(n,scope){
+function dnode(n,scope,d=0){
   const kids=n.c||[];
   const leaf=n.k==='nuc'||n.k==='base'||(n.k!=='O'&&!kids.length);
   if(leaf){
     const nuc=n.k==='nuc'||(n.k!=='base'&&/núcleo/i.test(n.r||''));
     const sc=n.k==='SN'||n.k==='SV'?n.k:scope;
-    return `<li><div class="leaf ${nuc?'nuc':''} in-${sc}"><span class="l"><b>${esc(n.r)}</b></span><span class="w">${esc(n.t)}</span>${n.f?`<span class="l">${esc(n.f)}</span>`:''}</div></li>`;
+    return `<li style="--d:${d}"><div class="leaf ${nuc?'nuc':''} in-${sc}"><span class="l"><b>${esc(n.r)}</b></span><span class="w">${esc(n.t)}</span>${n.f?`<span class="l">${esc(n.f)}</span>`:''}</div></li>`;
   }
   const s=n.k==='SN'||n.k==='SV'?n.k:scope;
   const count=(n.k==='SN'||n.k==='SV')?`<span class="cnt">${n.k} - ${kids.length}</span>`:'';
-  return `<li><button type="button" class="dn k-${esc(n.k)} in-${s}" aria-expanded="true" title="«${esc(n.t)}» · clique para recolher ou expandir"><b>${esc(n.r)}</b>${count}${n.f?`<span class="fn">${esc(n.f)}</span>`:''}</button><span class="q">«${esc(n.t)}»</span><ul>${n.ghost?`<li>${n.ghost}</li>`:''}${kids.map(c=>dnode(c,s)).join('')}</ul></li>`;
+  return `<li style="--d:${d}"><button type="button" class="dn k-${esc(n.k)} in-${s}" aria-expanded="true" title="«${esc(n.t)}» · clique para recolher ou expandir"><b>${esc(n.r)}</b>${count}${n.f?`<span class="fn">${esc(n.f)}</span>`:''}</button><span class="q">«${esc(n.t)}»</span><ul>${n.ghost?`<li style="--d:${d+1}">${n.ghost}</li>`:''}${kids.map(c=>dnode(c,s,d+1)).join('')}</ul></li>`;
 }
 
 // Vista escolhida (diagrama é o padrão), guardada no navegador.
@@ -274,7 +291,7 @@ function render(a,raw){
   const alt=(a.leituras||[]).length?`<p class="note"><b>Outras leituras sustentadas pelo texto:</b> ${a.leituras.map(esc).join(' · ')}</p>`:'';
   const morf=(a.morfologia||[]).length?`<h2 style="margin-top:26px;font-size:22px">Quadro morfológico</h2><table class="stack"><thead><tr><th>Trecho</th><th>Classe ou formação</th><th>Relação mostrada na árvore</th></tr></thead><tbody>${a.morfologia.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
   const js=raw?`<div class="row"><button class="ghost" data-copy type="button">Copiar Anotação (JSON)</button><span class="small cpm" aria-live="polite"></span></div><details class="anot"><summary class="small">Ver Anotação Estruturada</summary><div class="code"><button class="ghost cpy" data-copy type="button" aria-label="Copiar a Anotação Estruturada"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copiar</span></button><pre>${esc(JSON.stringify(raw,null,2))}</pre></div></details>`:'';
-  out.innerHTML=`<p class="frase">${esc(a.frase)}</p><div class="meta"><span class="badge ${st[1]}">${esc(st[0])}</span>${a.predicado?`<span>${esc(a.predicado)}</span>`:''}</div>${a.motivo?`<p class="note">${esc(a.motivo)}</p>`:''}${warn}${notas}${alt}${root?`${VISTA}<div class="dg" aria-label="Diagrama em árvore"><ul>${dnode(root,'SN')}</ul></div><div class="tree">${node(root,'SN')}</div>`:''}${morf}${js}`;
+  out.innerHTML=`<p class="frase">${esc(a.frase)}</p><div class="meta"><span class="badge ${st[1]}">${esc(st[0])}</span>${a.predicado?`<span>${esc(a.predicado)}</span>`:''}</div>${a.motivo?`<p class="note">${esc(a.motivo)}</p>`:''}${warn}${notas}${alt}${root?`${VISTA}<div class="dg entra" aria-label="Diagrama em árvore"><ul>${dnode(root,'SN')}</ul></div><div class="tree entra">${node(root,'SN')}</div>`:''}${morf}${js}`;
   setVista(document.documentElement.dataset.vista||'diagrama');
   out.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
     const m=out.querySelector('.cpm'),lab=b.querySelector('span');
@@ -285,7 +302,8 @@ function render(a,raw){
 const chips=document.getElementById('chips'),out=document.getElementById('out'),q=document.getElementById('q'),go=document.getElementById('go'),cap=document.getElementById('cap');
 chips.innerHTML=EX.map((e,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(e.frase)}</button>`).join('');
 function pick(i){[...chips.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));render(EX[i]);}
-chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
+// Escolher uma análise-modelo durante a espera cancela a análise em andamento.
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(ctl){ctl.abort();ctl=null;pararEspera();go.disabled=false}pick(+b.dataset.i)});
 pick(0);
 
 
@@ -421,14 +439,29 @@ function painel(id,status,avisos){
 
 const ERROS={codigo_invalido:'Código de acesso inválido.',limite_de_requisicoes:'Muitas análises seguidas. Aguarde um minuto e tente de novo.',frase_longa:'A frase é longa demais (máximo de 300 caracteres).',falha_no_modelo:'O modelo não respondeu. Tente de novo em instantes.',origem_nao_permitida:'Esta página não está autorizada a usar o analisador.',orcamento_esgotado:'O limite de gasto do mês foi atingido. Avise o operador.',banco_indisponivel:'O registro das análises está fora do ar agora. Tente de novo em alguns minutos.',requisicao_grande:'A requisição ficou grande demais.'};
 
+// Estado de espera: a frase lida palavra a palavra e uma árvore vazia que brota enquanto o modelo trabalha.
+const skL=d=>`<li style="--d:${d}"><span class="skn f"></span></li>`;
+const skB=(d,kids,o)=>`<li style="--d:${d}"><span class="skn${o?' o':''}"></span><ul>${kids.join('')}</ul></li>`;
+const SK=skB(0,[skB(1,[skL(2),skL(2)]),skB(1,[skL(2),skB(2,[skL(3),skL(3)])])],1);
+const ESPERA=[[0,'O modelo está analisando a frase…'],[9000,'Ainda analisando. Frases longas levam mais tempo.'],[25000,'Está demorando mais que o normal. Você pode esperar ou tentar de novo.']];
+let esperas=[];
+function pararEspera(){esperas.forEach(clearTimeout);esperas=[];out.removeAttribute('aria-busy');go.textContent='Analisar'}
+function carregando(frase){
+  pararEspera();
+  const pal=frase.split(/\s+/).filter(Boolean);
+  out.setAttribute('aria-busy','true');go.textContent='Analisando…';
+  out.innerHTML=`<p class="frase lendo" style="--n:${pal.length}" aria-label="${esc(frase)}">${pal.map((w,i)=>`<span style="--i:${i}" aria-hidden="true">${esc(w)}</span>`).join(' ')}</p><div class="load" role="status"><div class="dg sk" aria-hidden="true"><ul>${SK}</ul></div><p class="small lmsg"></p></div>`;
+  for(const [t,m] of ESPERA)esperas.push(setTimeout(()=>{const old=out.querySelector('.lmsg');if(!old)return;const n=old.cloneNode();n.textContent=m;old.replaceWith(n)},t));
+}
+
 document.getElementById('f').addEventListener('submit',async e=>{
   e.preventDefault();const frase=q.value.trim(),c=codigo;if(!frase)return;
   [...chips.children].forEach(b=>b.setAttribute('aria-pressed','false'));
   if(!c){showGate('Para analisar uma frase nova, digite o código de acesso.');return}
-  if(ctl)ctl.abort();ctl=new AbortController();
-  go.disabled=true;out.innerHTML=`<p class="frase">${esc(frase)}</p><p class="small"><span class="spin"></span> Montando a árvore…</p>`;
+  if(ctl)ctl.abort();const meu=ctl=new AbortController();
+  go.disabled=true;carregando(frase);
   try{
-    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({frase,codigo:c}),signal:ctl.signal});
+    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({frase,codigo:c}),signal:meu.signal});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw{code:d.erro||'http_'+r.status};
     const a=d.anotacao;
@@ -445,7 +478,7 @@ document.getElementById('f').addEventListener('submit',async e=>{
     const m=(err&&ERROS[err.code])||'Não foi possível concluir a análise. Verifique a conexão e tente de novo.';
     out.innerHTML=`<p class="frase">${esc(frase)}</p><p class="note">${esc(m)}</p>`;
     if(err&&err.code==='codigo_invalido'){codigo='';try{sessionStorage.removeItem('codigo')}catch(e){}showGate('O código deixou de valer. Digite o código atual.')}
-  }finally{go.disabled=false}
+  }finally{if(ctl===meu){pararEspera();go.disabled=false}}
 });
 }
 </script>
