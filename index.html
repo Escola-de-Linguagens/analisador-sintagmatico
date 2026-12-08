@@ -88,6 +88,7 @@ pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;paddi
 .decb span{font-size:14px;color:var(--mute)}.decb:hover{border-color:var(--sn)}
 .decb[aria-pressed=true]{border-color:var(--sn);box-shadow:inset 0 0 0 1px var(--sn);background:var(--card)}
 .cats{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:4px 16px}
+.cats[hidden]{display:none}
 .cats legend{font-weight:600;padding:0 6px}.cats label{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
 .cats input{width:18px;height:18px;flex:none}
 .com{display:block}.com span{display:block;font-weight:600;margin-bottom:6px;font-size:15px}
@@ -250,6 +251,10 @@ function montar(a){
   }
   let soltos=0;const raizes=[...M.values()].filter(n=>n._pai===null);
   if(a.status!=='inconclusiva'&&raizes.length!==1)er.push(raizes.length?`A análise deveria partir de uma única Oração, mas veio dividida em ${raizes.length} partes soltas.`:'A análise não indicou qual é a Oração principal.');
+  // O modelo às vezes usa o rótulo como tipo ("k":"Det", "k":"VL"). Elemento sem filhos e de tipo
+  // desconhecido vira elemento simples; o rótulo ("r") fica como veio.
+  const TIPOS=['O','SN','SV','G','nuc','base'],temFilho=new Set([...M.values()].map(n=>n._pai));
+  for(const n of M.values())if(!TIPOS.includes(n.k)&&!temFilho.has(n._id)){if(!n.r)n.r=n.k;n.k=/^n[úu]cleo$/i.test(n.k||'')?'nuc':'base'}
   for(const n of M.values()){if(n._pai===null)continue;const p=M.get(n._pai);if(!p){er.push(`«${n.t||n.r||'Um elemento'}»${n.r&&n.t?` (${n.r})`:''} não foi ligado a nenhum bloco da frase.`);soltos++}else p.c.push(n)}
   const raiz=raizes[0]||null,seen=new Set();
   const go=n=>{if(seen.has(n._id))return;seen.add(n._id);n.c.forEach(go)};if(raiz)go(raiz);
