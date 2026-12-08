@@ -250,11 +250,11 @@ acesso.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)ret
   if(b.dataset.a==='sair'){codigo='';try{sessionStorage.removeItem('codigo')}catch(x){}showGate()}else showGate()});
 document.getElementById('gskip').addEventListener('click',()=>{showApp();q.focus()});
 gf.addEventListener('submit',async e=>{
-  e.preventDefault();const c=gcode.value.trim();if(!c)return;
+  e.preventDefault();const c=gcode.value.normalize('NFC').trim();if(!c)return;
   gbtn.disabled=true;gerr.textContent='Conferindo…';
   try{
     // Frase vazia: o Worker confere o código e recusa a frase sem chamar o modelo.
-    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-codigo-acesso':c},body:JSON.stringify({frase:''})});
+    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({frase:'',codigo:c})});
     const d=await r.json().catch(()=>({}));
     if(d.erro==='frase_vazia'){codigo=c;try{sessionStorage.setItem('codigo',c)}catch(x){}showApp();q.focus()}
     else gerr.textContent=d.erro==='codigo_invalido'?'Código inválido. Confira com o operador.':d.erro==='limite_de_requisicoes'?'Muitas tentativas. Aguarde um minuto.':'Não foi possível conferir o código agora.';
@@ -271,7 +271,7 @@ document.getElementById('f').addEventListener('submit',async e=>{
   if(ctl)ctl.abort();ctl=new AbortController();
   go.disabled=true;out.innerHTML=`<p class="frase">${esc(frase)}</p><p class="small"><span class="spin"></span> Montando a árvore…</p>`;
   try{
-    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-codigo-acesso':c},body:JSON.stringify({frase}),signal:ctl.signal});
+    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({frase,codigo:c}),signal:ctl.signal});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw{code:d.erro||'http_'+r.status};
     const a=d.anotacao;
