@@ -82,6 +82,7 @@ pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;paddi
 .gskip{width:100%}
 .gskip:hover{border-color:var(--sn)}
 .ghint{text-align:center;margin:8px 0 0}
+.avisos{margin:6px 0 0;padding-inline-start:20px}.avisos li{margin:3px 0}
 .gcard .err{color:var(--warn);min-height:1.5em;margin:4px 0 0;font-size:15px}
 .linkbtn{background:none;border:0;color:var(--sn);font-weight:500;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
 .acesso{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
@@ -204,7 +205,7 @@ function render(a,raw){
   const st=STATUS[a.status]||STATUS.candidata;
   const root=a.arvore?{...a.arvore}:null;
   if(root&&a.sujeito) root.ghost=`<div class="ghost-subj">[${esc(a.sujeito)}] sujeito subentendido</div>`;
-  const warn=(a._avisos||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('');
+  const warn=(a._avisos||[]).length?`<div class="note"><b>O que não confere com as Regras:</b><ul class="avisos">${a._avisos.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:'';
   const notas=(a.notas||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('');
   const alt=(a.leituras||[]).length?`<p class="note"><b>Outras leituras sustentadas pelo texto:</b> ${a.leituras.map(esc).join(' · ')}</p>`:'';
   const morf=(a.morfologia||[]).length?`<h2 style="margin-top:26px;font-size:22px">Quadro morfológico</h2><table class="stack"><thead><tr><th>Trecho</th><th>Classe ou formação</th><th>Relação mostrada na árvore</th></tr></thead><tbody>${a.morfologia.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
@@ -231,17 +232,17 @@ function montar(a){
   if(a.arvore&&!a.nos)return{arvore:a.arvore,erros:er};
   const nos=Array.isArray(a.nos)?a.nos:[],M=new Map();
   for(const n of nos){
-    if(!n||typeof n!=='object'||n.id==null){er.push('Há um nó sem id.');continue}
+    if(!n||typeof n!=='object'||n.id==null){er.push('Um elemento da árvore veio sem identificação e ficou de fora do desenho.');continue}
     const id=String(n.id);
-    if(M.has(id))er.push(`O id ${id} aparece mais de uma vez.`);
+    if(M.has(id))er.push(`Dois elementos da árvore vieram com a mesma identificação (um deles é «${n.t||n.r||''}»), então o desenho pode estar trocado.`);
     M.set(id,{k:n.k,r:n.r,t:n.t,f:n.f,c:[],_id:id,_pai:n.pai==null?null:String(n.pai)});
   }
-  const raizes=[...M.values()].filter(n=>n._pai===null);
-  if(a.status!=='inconclusiva'&&raizes.length!==1)er.push(`A árvore precisa de exatamente uma raiz; vieram ${raizes.length}.`);
-  for(const n of M.values()){if(n._pai===null)continue;const p=M.get(n._pai);if(!p)er.push(`O nó ${n._id} aponta para um pai inexistente (${n._pai}).`);else p.c.push(n)}
+  let soltos=0;const raizes=[...M.values()].filter(n=>n._pai===null);
+  if(a.status!=='inconclusiva'&&raizes.length!==1)er.push(raizes.length?`A análise deveria partir de uma única Oração, mas veio dividida em ${raizes.length} partes soltas.`:'A análise não indicou qual é a Oração principal.');
+  for(const n of M.values()){if(n._pai===null)continue;const p=M.get(n._pai);if(!p){er.push(`«${n.t||n.r||'Um elemento'}»${n.r&&n.t?` (${n.r})`:''} não foi ligado a nenhum bloco da frase.`);soltos++}else p.c.push(n)}
   const raiz=raizes[0]||null,seen=new Set();
   const go=n=>{if(seen.has(n._id))return;seen.add(n._id);n.c.forEach(go)};if(raiz)go(raiz);
-  if(raiz&&seen.size!==M.size)er.push('Há nós que não se ligam à raiz (ciclo ou pai errado).');
+  if(raiz&&seen.size-soltos<M.size-soltos&&!soltos)er.push('Parte da árvore ficou sem ligação com a Oração principal.');
   return{arvore:raiz,erros:er};
 }
 
@@ -250,32 +251,32 @@ function validate(a,frase){
   if(!a||typeof a!=='object')return['A resposta não é um objeto JSON.'];
   if(a.status!=='inconclusiva'){
     if(!a.arvore||a.arvore.k!=='O')av.push('A árvore não começa por uma Oração.');
-    const walk=n=>{if(!n||typeof n!=='object')return;if(!K.includes(n.k))av.push(`Tipo de nó desconhecido: ${n.k}`);
-      if(n.t&&!F.includes(norm(n.t)))av.push(`O trecho «${n.t}» não aparece na frase original.`);(n.c||[]).forEach(walk)};
+    const walk=n=>{if(!n||typeof n!=='object')return;if(!K.includes(n.k))av.push(`«${n.t||n.r||''}» veio com um tipo de elemento que a página não reconhece.`);
+      if(n.t&&!F.includes(norm(n.t)))av.push(`«${n.t}» não aparece na frase digitada.`);(n.c||[]).forEach(walk)};
     walk(a.arvore);
     // Rótulos e grupos conforme as Regras V4.
     const regra=(n,pai)=>{if(!n||typeof n!=='object')return;const kids=n.c||[];
-      if(n.k==='SN'&&!/^SN\d+$/.test(n.r||''))av.push(`Bloco SN «${n.t||''}» sem número (SN1, SN2, SN3…).`);
-      if(n.k==='SV'&&n.r!=='SV')av.push(`Bloco SV com rótulo «${n.r||''}».`);
-      if(n.k==='G'&&!n.t)av.push(`Grupo «${n.r||''}» sem trecho.`);
-      if(n.k==='G'&&kids.length===1)av.push(`Grupo «${n.r||n.t||''}» com um só elemento; deveria ser um elemento simples.`);
-      if(pai&&pai.t&&n.t&&!norm(pai.t).includes(norm(n.t)))av.push(`O trecho «${n.t}» não está dentro do bloco «${pai.t}».`);
+      if(n.k==='SN'&&!/^SN\d+$/.test(n.r||''))av.push(`«${n.t||''}» foi marcado como SN sem número. Pelas Regras, os blocos nominais são SN1, SN2 ou SN3, e Det, núcleo e modificadores ficam direto dentro deles.`);
+      if(n.k==='SV'&&n.r!=='SV')av.push(`O predicado veio com o rótulo «${n.r||''}» em vez de SV.`);
+      if(n.k==='G'&&!n.t)av.push(`Um agrupamento${n.r&&n.r!=='G'?` («${n.r}»)`:''} veio sem dizer qual parte da frase ele cobre.`);
+      if(n.k==='G'&&kids.length===1)av.push(`«${kids[0].t||kids[0].r||''}» foi colocado sozinho dentro de um agrupamento; deveria aparecer como elemento simples.`);
+      if(pai&&pai.t&&n.t&&!norm(pai.t).includes(norm(n.t)))av.push(`«${n.t}» foi colocado dentro de «${pai.t}», mas não faz parte desse trecho da frase.`);
       kids.forEach(c=>regra(c,n))};
     regra(a.arvore,null);
     // Sujeito subentendido só quando a oração principal não tem sujeito expresso.
     const topo=(a.arvore&&a.arvore.c)||[];
     if(a.sujeito&&topo.some(n=>n&&(n.r==='SN1'||/sujeito/i.test(n.f||''))))
-      av.push(`Sujeito subentendido «${a.sujeito}» informado, mas a oração já tem sujeito expresso.`);
+      av.push(`O modelo indicou sujeito subentendido («${a.sujeito}»), mas o sujeito está escrito na frase.`);
     // O quadro morfológico usa os mesmos trechos da árvore.
     const T=new Set();const col=n=>{if(!n||typeof n!=='object')return;if(n.t)T.add(norm(n.t));(n.c||[]).forEach(col)};col(a.arvore);
     (a.morfologia||[]).forEach(r=>{
-      if(!Array.isArray(r)||r.length!==3){av.push('Linha do quadro morfológico fora do formato.');return}
+      if(!Array.isArray(r)||r.length!==3){av.push('Uma linha do quadro morfológico veio incompleta.');return}
       const t0=norm(String(r[0]).split(/,\s*em\s*«/)[0].replace(/[«»]/g,''));
-      if(!T.has(t0))av.push(`O trecho «${r[0]}» do quadro morfológico não é um bloco da árvore.`);
-      for(const m of String(r[2]).matchAll(/«([^»]+)»/g))if(!T.has(norm(m[1])))av.push(`A relação do quadro cita «${m[1]}», que não é um bloco da árvore.`);
+      if(!T.has(t0))av.push(`O quadro morfológico comenta «${r[0]}», que não aparece como elemento na árvore.`);
+      for(const m of String(r[2]).matchAll(/«([^»]+)»/g))if(!T.has(norm(m[1])))av.push(`O quadro morfológico cita «${m[1]}», que não aparece como elemento na árvore.`);
     });
   }
-  return av.map(x=>'Validação: '+x);
+  return av;
 }
 
 // Endereço do Worker: preencher depois do deploy.
@@ -328,9 +329,9 @@ document.getElementById('f').addEventListener('submit',async e=>{
     if(!a){render({frase,status:'inconclusiva',motivo:`O modelo não devolveu uma anotação em JSON válido${d.uso&&d.uso.tentativas>1?', nem na segunda tentativa':''}.`,_avisos:[]},{bruto:d.bruto,uso:d.uso});return}
     const {arvore,erros}=montar(a);
     const a2={...a,arvore};
-    const av=[...erros.map(x=>'Validação: '+x),...validate(a2,frase)];
+    const av=[...erros,...validate(a2,frase)];
     const view={...a2,frase,_avisos:av};
-    if(av.length&&a.status!=='inconclusiva'){view.status='inconclusiva';view.motivo='A resposta não passou nas validações automáticas e não deve ser tratada como análise. A árvore aparece só para diagnóstico.'}
+    if(av.length&&a.status!=='inconclusiva'){view.status='inconclusiva';view.motivo='A resposta do modelo não segue as Regras em algum ponto, por isso não vale como análise. A árvore abaixo aparece só para conferência.'}
     render(view,{...a,_uso:d.uso});
   }catch(err){
     if(err&&err.name==='AbortError')return;
