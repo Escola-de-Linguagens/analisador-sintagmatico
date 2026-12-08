@@ -67,15 +67,35 @@ pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;paddi
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r 0.8s linear infinite;vertical-align:-2px}
 @keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+#gate{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:24px max(5vw,16px);overflow:auto}
+#gate[hidden]{display:none}
+.gcard{width:min(100%,460px)}
+.gcard h1{margin-bottom:10px}
+.gcard form{flex-direction:column;margin-top:22px}
+.gcard input{flex:none;width:100%}
+.gcard .err{color:var(--warn);min-height:1.5em;margin:4px 0 0;font-size:15px}
+.linkbtn{background:none;border:0;color:var(--sn);font-weight:500;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.acesso{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute);margin:-8px 0 16px}
+.acesso .linkbtn{min-height:32px;font-size:14px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.kids{padding:8px;gap:8px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
+<section id="gate" hidden><div class="gcard">
+  <h1>Analisador Sintagmático</h1>
+  <p class="lede" style="margin:0">Página de testes para a Especialista Linguística. Digite o código de acesso para analisar frases novas.</p>
+  <form id="gf">
+    <input id="gcode" type="password" aria-label="Código de acesso" placeholder="Código de acesso" autocomplete="current-password" required>
+    <button id="gbtn" type="submit">Entrar</button>
+    <p class="err" id="gerr" aria-live="polite"></p>
+  </form>
+  <button class="linkbtn" id="gskip" type="button">Ver só as análises-modelo, sem código</button>
+</div></section>
 <section class="band"><div class="wrap">
   <h1>Analisador Sintagmático</h1>
   <p class="lede">Árvore de relações sintagmáticas segundo as Regras do Analisador (Escola de Linguagens · Linguagem 5.0, v1.4). Escolha uma análise-modelo ou digite uma frase para gerar uma <b>Análise Candidata</b>, que ainda precisa ser revisada pela especialista.</p>
+  <div class="acesso" id="acesso"></div>
   <form id="f">
     <input id="q" aria-label="Frase para analisar" placeholder="Digite uma frase em português…" autocomplete="off">
-    <input id="code" type="password" aria-label="Código de acesso" placeholder="Código de acesso" autocomplete="off" style="flex:0 1 200px">
     <button id="go" type="submit">Analisar</button>
   </form>
   <div class="chips" id="chips" aria-label="Análises-modelo"></div>
@@ -197,23 +217,43 @@ function validate(a,frase){
 
 // Endereço do Worker: preencher depois do deploy.
 const API='https://analisador-sintagmatico.vitoriapena.workers.dev/analisar';
-const code=document.getElementById('code');
-let ctl=null;
-try{code.value=sessionStorage.getItem('codigo')||''}catch(e){}
-cap.textContent='As frases digitadas são analisadas pelo Sabiazinho 4 (Maritaca) e conferidas pela página antes de aparecer. Peça o código de acesso ao operador.';
+let codigo='',ctl=null;
+const gate=document.getElementById('gate'),gf=document.getElementById('gf'),gcode=document.getElementById('gcode'),gbtn=document.getElementById('gbtn'),gerr=document.getElementById('gerr'),acesso=document.getElementById('acesso');
+try{codigo=sessionStorage.getItem('codigo')||''}catch(e){}
+cap.textContent='As frases digitadas são analisadas pelo Sabiazinho 4 (Maritaca) e conferidas pela página antes de aparecer.';
+function showApp(){
+  gate.hidden=true;
+  acesso.innerHTML=codigo?'<span>Acesso liberado</span><button class="linkbtn" type="button" data-a="sair">Sair</button>':'<span>Modo só leitura: frases novas pedem código.</span><button class="linkbtn" type="button" data-a="entrar">Entrar com código</button>';
+}
+function showGate(msg){gate.hidden=false;gerr.textContent=msg||'';gcode.value='';setTimeout(()=>gcode.focus(),0)}
+acesso.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='sair'){codigo='';try{sessionStorage.removeItem('codigo')}catch(x){}showGate()}else showGate()});
+document.getElementById('gskip').addEventListener('click',()=>{showApp();q.focus()});
+gf.addEventListener('submit',async e=>{
+  e.preventDefault();const c=gcode.value.trim();if(!c)return;
+  gbtn.disabled=true;gerr.textContent='Conferindo…';
+  try{
+    // Frase vazia: o Worker confere o código e recusa a frase sem chamar o modelo.
+    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-codigo-acesso':c},body:JSON.stringify({frase:''})});
+    const d=await r.json().catch(()=>({}));
+    if(d.erro==='frase_vazia'){codigo=c;try{sessionStorage.setItem('codigo',c)}catch(x){}showApp();q.focus()}
+    else gerr.textContent=d.erro==='codigo_invalido'?'Código inválido. Confira com o operador.':d.erro==='limite_de_requisicoes'?'Muitas tentativas. Aguarde um minuto.':'Não foi possível conferir o código agora.';
+  }catch(x){gerr.textContent='Sem conexão com o analisador. Tente de novo.'}
+  finally{gbtn.disabled=false}
+});
+if(codigo)showApp();else showGate();
 const ERROS={codigo_invalido:'Código de acesso inválido.',limite_de_requisicoes:'Muitas análises seguidas. Aguarde um minuto e tente de novo.',frase_longa:'A frase é longa demais (máximo de 300 caracteres).',falha_no_modelo:'O modelo não respondeu. Tente de novo em instantes.',origem_nao_permitida:'Esta página não está autorizada a usar o analisador.'};
 
 document.getElementById('f').addEventListener('submit',async e=>{
-  e.preventDefault();const frase=q.value.trim(),c=code.value.trim();if(!frase)return;
+  e.preventDefault();const frase=q.value.trim(),c=codigo;if(!frase)return;
   [...chips.children].forEach(b=>b.setAttribute('aria-pressed','false'));
-  if(!c){out.innerHTML='<p class="note">Digite o código de acesso para analisar frases novas. As análises-modelo acima funcionam sem código.</p>';code.focus();return}
+  if(!c){showGate('Para analisar uma frase nova, digite o código de acesso.');return}
   if(ctl)ctl.abort();ctl=new AbortController();
   go.disabled=true;out.innerHTML=`<p class="frase">${esc(frase)}</p><p class="small"><span class="spin"></span> Montando a árvore…</p>`;
   try{
     const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-codigo-acesso':c},body:JSON.stringify({frase}),signal:ctl.signal});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw{code:d.erro||'http_'+r.status};
-    try{sessionStorage.setItem('codigo',c)}catch(e){}
     const a=d.anotacao;
     if(!a){render({frase,status:'inconclusiva',motivo:'O modelo não devolveu uma anotação em JSON válido.',_avisos:[]},{bruto:d.bruto,uso:d.uso});return}
     const av=validate(a,frase);
@@ -224,7 +264,7 @@ document.getElementById('f').addEventListener('submit',async e=>{
     if(err&&err.name==='AbortError')return;
     const m=(err&&ERROS[err.code])||'Não foi possível concluir a análise. Verifique a conexão e tente de novo.';
     out.innerHTML=`<p class="frase">${esc(frase)}</p><p class="note">${esc(m)}</p>`;
-    if(err&&err.code==='codigo_invalido'){try{sessionStorage.removeItem('codigo')}catch(e){}}
+    if(err&&err.code==='codigo_invalido'){codigo='';try{sessionStorage.removeItem('codigo')}catch(e){}showGate('O código deixou de valer. Digite o código atual.')}
   }finally{go.disabled=false}
 });
 }
