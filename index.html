@@ -82,6 +82,17 @@ pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;paddi
 .gskip{width:100%}
 .gskip:hover{border-color:var(--sn)}
 .ghint{text-align:center;margin:8px 0 0}
+.rev{margin-top:30px;border-top:1px solid var(--rule);padding-top:22px}.rev h2{font-size:22px;margin-bottom:6px}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:14px 0}
+.decb{background:var(--bg);color:var(--ink);border:1.5px solid var(--rule);text-align:left;padding:10px 14px;display:flex;flex-direction:column;gap:2px;font-weight:400}
+.decb span{font-size:14px;color:var(--mute)}.decb:hover{border-color:var(--sn)}
+.decb[aria-pressed=true]{border-color:var(--sn);box-shadow:inset 0 0 0 1px var(--sn);background:var(--card)}
+.cats{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:4px 16px}
+.cats legend{font-weight:600;padding:0 6px}.cats label{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
+.cats input{width:18px;height:18px;flex:none}
+.com{display:block}.com span{display:block;font-weight:600;margin-bottom:6px;font-size:15px}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+textarea:focus,.cats input:focus-visible,.decb:focus-visible{outline:3px solid var(--sn);outline-offset:2px}
 .avisos{margin:6px 0 0;padding-inline-start:20px}.avisos li{margin:3px 0}
 .gcard .err{color:var(--warn);min-height:1.5em;margin:4px 0 0;font-size:15px}
 .linkbtn{background:none;border:0;color:var(--sn);font-weight:500;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
@@ -280,7 +291,7 @@ function validate(a,frase){
 }
 
 // Endereço do Worker: preencher depois do deploy.
-const API='https://analisador-sintagmatico.vitoriapena.workers.dev/analisar';
+const BASE='https://analisador-sintagmatico.vitoriapena.workers.dev',API=BASE+'/analisar',API_AVALIAR=BASE+'/avaliar';
 let codigo='',ctl=null;
 function setTema(t,salvar){
   if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else{delete document.documentElement.dataset.theme;t='auto'}
@@ -313,6 +324,43 @@ gf.addEventListener('submit',async e=>{
   finally{gbtn.disabled=false}
 });
 if(codigo)showApp();else showGate();
+// Painel de avaliação da Especialista Linguística. Salvar não chama o modelo.
+const DEC={candidata:[['aprovada','Aprovar','A análise está correta como veio.'],['corrigida','Corrigir','Há erros que eu sei corrigir.'],['rejeitada','Rejeitar','Está errada demais para corrigir.']],
+  inconclusiva:[['recusa_correta','Recusa correta','Não dava para analisar com segurança.'],['recusa_indevida','Deveria ter analisado','A frase tinha uma análise clara.']]};
+const CATS=[['sujeito','Sujeito'],['nucleo','Núcleo'],['funcao','Função (OD, OI, E M Adj, E M Adv…)'],['encaixe','Encaixe (bloco no lugar errado)'],['rotulo','Rótulo ou contagem (SN1, SN - Nº…)'],['predicado','Tipo de predicado'],['morfologia','Quadro morfológico'],['recusa','Deveria ter sido recusada'],['outro','Outro']];
+function painel(id,status,avisos){
+  const box=document.createElement('section');box.className='rev';
+  if(!id){box.innerHTML='<h2>Avaliação da especialista</h2><p class="note">Esta análise não foi registrada, então a avaliação não pode ser salva. Tente analisar a frase de novo.</p>';out.append(box);return}
+  const decs=DEC[status];
+  box.innerHTML=`<h2>Avaliação da especialista</h2><p class="small">${status==='inconclusiva'?'A página recusou esta análise. A recusa estava certa?':'Esta análise está certa?'} Sua avaliação fica salva para a revisão do analisador e não muda o modelo automaticamente.</p>
+  <div class="dec" role="group" aria-label="Decisão">${decs.map(([v,l,h])=>`<button type="button" class="decb" data-v="${v}" aria-pressed="false"><b>${l}</b><span>${h}</span></button>`).join('')}</div>
+  <fieldset class="cats" hidden><legend>Onde está o erro?</legend>${CATS.map(([v,l])=>`<label><input type="checkbox" value="${v}"> ${l}</label>`).join('')}</fieldset>
+  <label class="com"><span class="coml">Comentário (opcional)</span><textarea rows="4" maxlength="4000"></textarea></label>
+  <div class="row"><button type="button" class="salvar" disabled>Salvar avaliação</button><span class="small msg" aria-live="polite"></span></div>`;
+  out.append(box);
+  const q1=c=>box.querySelector(c),ta=q1('textarea'),msg=q1('.msg'),sv=q1('.salvar'),cats=q1('.cats'),coml=q1('.coml');
+  let dec='';
+  const precisaTexto=()=>dec==='corrigida'||dec==='recusa_indevida';
+  const pronto=()=>{sv.disabled=!dec||(precisaTexto()&&!ta.value.trim())};
+  box.querySelectorAll('.decb').forEach(b=>b.onclick=()=>{dec=b.dataset.v;
+    box.querySelectorAll('.decb').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    cats.hidden=!(dec==='corrigida'||dec==='rejeitada');
+    coml.textContent=dec==='corrigida'?'Como deveria ser (obrigatório)':dec==='recusa_indevida'?'Qual seria a análise certa (obrigatório)':'Comentário (opcional)';
+    msg.textContent='';pronto()});
+  ta.oninput=pronto;
+  sv.onclick=async()=>{
+    sv.disabled=true;msg.textContent='Salvando…';
+    try{
+      const categorias=cats.hidden?[]:[...cats.querySelectorAll('input:checked')].map(i=>i.value);
+      const r=await fetch(API_AVALIAR,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({codigo,analise_id:id,decisao:dec,categorias,comentario:ta.value,status_pagina:status,avisos})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw d;
+      msg.textContent='Avaliação salva. Você pode mudar e salvar de novo; vale a última.';sv.textContent='Salvar de novo';
+    }catch(e){msg.textContent=e&&e.erro==='codigo_invalido'?'Código de acesso inválido. Entre de novo.':'Não foi possível salvar. Tente de novo.'}
+    finally{pronto()}
+  };
+}
+
 const ERROS={codigo_invalido:'Código de acesso inválido.',limite_de_requisicoes:'Muitas análises seguidas. Aguarde um minuto e tente de novo.',frase_longa:'A frase é longa demais (máximo de 300 caracteres).',falha_no_modelo:'O modelo não respondeu. Tente de novo em instantes.',origem_nao_permitida:'Esta página não está autorizada a usar o analisador.'};
 
 document.getElementById('f').addEventListener('submit',async e=>{
@@ -326,13 +374,14 @@ document.getElementById('f').addEventListener('submit',async e=>{
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw{code:d.erro||'http_'+r.status};
     const a=d.anotacao;
-    if(!a){render({frase,status:'inconclusiva',motivo:`O modelo não devolveu uma anotação em JSON válido${d.uso&&d.uso.tentativas>1?', nem na segunda tentativa':''}.`,_avisos:[]},{bruto:d.bruto,uso:d.uso});return}
+    if(!a){const motivo=`O modelo não devolveu uma anotação em JSON válido${d.uso&&d.uso.tentativas>1?', nem na segunda tentativa':''}.`;render({frase,status:'inconclusiva',motivo,_avisos:[]},{bruto:d.bruto,uso:d.uso});painel(d.analise_id,'inconclusiva',[motivo]);return}
     const {arvore,erros}=montar(a);
     const a2={...a,arvore};
     const av=[...erros,...validate(a2,frase)];
     const view={...a2,frase,_avisos:av};
     if(av.length&&a.status!=='inconclusiva'){view.status='inconclusiva';view.motivo='A resposta do modelo não segue as Regras em algum ponto, por isso não vale como análise. A árvore abaixo aparece só para conferência.'}
     render(view,{...a,_uso:d.uso});
+    painel(d.analise_id,view.status==='inconclusiva'?'inconclusiva':'candidata',av);
   }catch(err){
     if(err&&err.name==='AbortError')return;
     const m=(err&&ERROS[err.code])||'Não foi possível concluir a análise. Verifique a conexão e tente de novo.';
