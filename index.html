@@ -356,12 +356,12 @@ function painel(id,status,avisos){
       const d=await r.json().catch(()=>({}));
       if(!r.ok)throw d;
       msg.textContent='Avaliação salva. Você pode mudar e salvar de novo; vale a última.';sv.textContent='Salvar de novo';
-    }catch(e){msg.textContent=e&&e.erro==='codigo_invalido'?'Código de acesso inválido. Entre de novo.':'Não foi possível salvar. Tente de novo.'}
+    }catch(e){msg.textContent=e&&e.erro==='codigo_invalido'?'Código de acesso inválido. Entre de novo.':e&&e.erro==='limite_de_requisicoes'?'Muitas ações seguidas. Aguarde um minuto e salve de novo.':'Não foi possível salvar. Tente de novo.'}
     finally{pronto()}
   };
 }
 
-const ERROS={codigo_invalido:'Código de acesso inválido.',limite_de_requisicoes:'Muitas análises seguidas. Aguarde um minuto e tente de novo.',frase_longa:'A frase é longa demais (máximo de 300 caracteres).',falha_no_modelo:'O modelo não respondeu. Tente de novo em instantes.',origem_nao_permitida:'Esta página não está autorizada a usar o analisador.'};
+const ERROS={codigo_invalido:'Código de acesso inválido.',limite_de_requisicoes:'Muitas análises seguidas. Aguarde um minuto e tente de novo.',frase_longa:'A frase é longa demais (máximo de 300 caracteres).',falha_no_modelo:'O modelo não respondeu. Tente de novo em instantes.',origem_nao_permitida:'Esta página não está autorizada a usar o analisador.',orcamento_esgotado:'O limite de gasto do mês foi atingido. Avise o operador.',banco_indisponivel:'O registro das análises está fora do ar agora. Tente de novo em alguns minutos.',requisicao_grande:'A requisição ficou grande demais.'};
 
 document.getElementById('f').addEventListener('submit',async e=>{
   e.preventDefault();const frase=q.value.trim(),c=codigo;if(!frase)return;
