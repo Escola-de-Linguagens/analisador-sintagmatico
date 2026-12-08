@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://*.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Analisador Sintagmático</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, didactic, like a well-made grammar workbook page.
+   IDEA: the teacher's annotated sentence: blocks drawn around the words, with the class's own colour code.
+   PICTURE: the expandable tree itself, large, at the top.
+   COLOUR and TYPE: the rules' colour code (dark blue SN, dark green SV, light orange núcleo) on white; Literata + Inter.
+   LAYOUT: title, sentence bar, tree full width, then the morphological table and the rules key. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1418);--ink:light-dark(#15191d,#e8ecef);--mute:light-dark(#5b646d,#9aa5ae);--rule:light-dark(#e1e5e9,#26303a);--card:light-dark(#f6f8fa,#151c22);
+--sn:light-dark(#1d3d6e,#4f7fc4);--snb:light-dark(#dfeafa,#24406a);--sv:light-dark(#1d5a3b,#4aa476);--svb:light-dark(#dcf0e3,#1f4a34);
+--nuc:light-dark(#ffd8ad,#6b4317);--nucInk:light-dark(#5a3000,#ffe2c2);--ox:light-dark(#3b4550,#8693a0);--warn:light-dark(#8a4b00,#ffb766)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:12px}
+.lede{color:var(--mute);max-width:68ch;margin:10px 0 22px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 320px;font:inherit;font-size:17px;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus,button:focus-visible,summary:focus-visible{outline:3px solid var(--sn);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--sn);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
+button:disabled{opacity:.55;cursor:progress}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.chips button{background:var(--card);color:var(--ink);font-weight:500;border:1px solid var(--rule);min-height:40px;font-size:15px}
+.chips button[aria-pressed=true]{border-color:var(--sn);box-shadow:inset 0 0 0 1px var(--sn)}
+.result{margin-top:26px;border-top:1px solid var(--rule);padding-top:22px}
+.frase{font-family:Literata,Georgia,serif;font-size:clamp(22px,3vw,30px);margin:0 0 8px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--mute);font-size:14px;margin-bottom:16px;align-items:center}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--rule);color:var(--ink)}
+.badge.inc{color:var(--warn);border-color:currentColor}
+.note{border-left:3px solid var(--warn);padding:6px 12px;margin:0 0 14px;color:var(--ink);background:var(--card);border-radius:0 8px 8px 0;font-size:15px}
+.tree{overflow-x:auto;padding-bottom:6px}
+details.blk{border:2px solid var(--c);border-radius:12px;background:var(--bg);margin:0;flex:0 1 auto}
+details.blk>summary{list-style:none;cursor:pointer;background:var(--c);color:#fff;padding:6px 12px;border-radius:8px 8px 0 0;font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+details.blk:not([open])>summary{border-radius:8px}
+details.blk>summary::-webkit-details-marker{display:none}
+details.blk>summary::before{content:"▾";font-size:12px}details.blk:not([open])>summary::before{content:"▸"}
+summary b{font-weight:600}summary .q{opacity:.85;font-style:italic}
+.kids{display:flex;flex-wrap:wrap;gap:10px;padding:12px;align-items:flex-start}
+.k-O{--c:var(--ox)}.k-SN{--c:var(--sn)}.k-SV{--c:var(--sv)}.k-G{--c:color-mix(in srgb,var(--sv) 70%,var(--bg))}.k-G.in-SN{--c:color-mix(in srgb,var(--sn) 70%,var(--bg))}
+.leaf{border-radius:10px;padding:8px 12px;background:var(--snb);border:1px solid color-mix(in srgb,var(--sn) 25%,transparent)}
+.leaf.in-SV{background:var(--svb);border-color:color-mix(in srgb,var(--sv) 25%,transparent)}
+.leaf.nuc{background:var(--nuc);color:var(--nucInk);border-color:transparent}
+.leaf .w{font-family:Literata,Georgia,serif;font-size:19px;display:block}
+.leaf .l{font-size:13px;display:block}.leaf .l b{font-weight:600}
+.ghost-subj{border:2px dashed var(--ox);border-radius:10px;padding:8px 12px;color:var(--mute);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}th{font-weight:600;color:var(--mute);font-size:13px}
+.sec{border-top:1px solid var(--rule)}
+.key{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin-top:8px}
+.key div{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.sw{flex:none;width:22px;height:22px;border-radius:6px;margin-top:2px}
+.small{font-size:13px;color:var(--mute)}
+pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:12px;font-size:13px;max-height:320px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r 0.8s linear infinite;vertical-align:-2px}
+@keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.kids{padding:8px;gap:8px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Analisador Sintagmático</h1>
+  <p class="lede">Árvore de relações sintagmáticas segundo as Regras do Analisador (Escola de Linguagens · Linguagem 5.0, v1.4). Escolha uma análise-modelo ou digite uma frase para gerar uma <b>Análise Candidata</b>, que ainda precisa ser revisada pela especialista.</p>
+  <form id="f">
+    <input id="q" aria-label="Frase para analisar" placeholder="Digite uma frase em português…" autocomplete="off">
+    <input id="code" type="password" aria-label="Código de acesso" placeholder="Código de acesso" autocomplete="off" style="flex:0 1 200px">
+    <button id="go" type="submit">Analisar</button>
+  </form>
+  <div class="chips" id="chips" aria-label="Análises-modelo"></div>
+  <p class="small" id="cap"></p>
+  <div class="result" id="out" aria-live="polite"></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>Legenda da árvore</h2>
+  <div class="key">
+    <div><span class="sw" style="background:var(--sn)"></span><span><b>SN</b>: bloco nominal, inclusive quando está encaixado no SV.</span></div>
+    <div><span class="sw" style="background:var(--snb)"></span><span><b>SN Base</b>: elemento não nuclear dentro do SN.</span></div>
+    <div><span class="sw" style="background:var(--sv)"></span><span><b>SV</b>: bloco do predicado.</span></div>
+    <div><span class="sw" style="background:var(--svb)"></span><span><b>SV Base</b>: elemento não nuclear dentro do SV.</span></div>
+    <div><span class="sw" style="background:var(--nuc)"></span><span><b>Núcleo</b>: núcleo do SN ou do SV. No predicado verbo-nominal, os dois núcleos.</span></div>
+    <div><span class="sw" style="border:2px dashed var(--ox)"></span><span><b>[sujeito]</b>: sujeito subentendido, recuperado pela flexão.</span></div>
+  </div>
+  <p class="small">«SN - 2» e «SV - 3» contam os elementos expressos no primeiro nível do bloco. Clique no cabeçalho de um bloco para recolhê-lo ou expandi-lo.</p>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const B=(k,r,t,f,c)=>({k,r,t,f,c});const L=(k,r,t,f)=>({k,r,t,f});
+const EX=[
+ {frase:'João deu um presente à amiga.',status:'modelo',predicado:'Predicado verbal',
+  arvore:B('O','Oração','João deu um presente à amiga','',[
+   B('SN','SN1','João','sujeito',[L('nuc','núcleo','João','substantivo próprio')]),
+   B('SV','SV','deu um presente à amiga','predicado verbal',[
+    L('nuc','núcleo','deu','VT direto e indireto'),
+    B('SN','SN2','um presente','objeto direto de «deu»',[L('base','Det','um'),L('nuc','núcleo','presente')]),
+    B('SN','SN3','à amiga','objeto indireto de «deu»',[L('base','prep. + Det','à'),L('nuc','núcleo','amiga')])])]),
+  morfologia:[['à amiga','«À» reúne a preposição «a» e o artigo definido «a».','O bloco inteiro é SN3, objeto indireto de «deu».']]},
+ {frase:'Tenho certeza de que ele virá.',status:'modelo',predicado:'Predicado verbal',sujeito:'eu',
+  notas:['Período composto por subordinação: está nas Regras V4, mas fora do escopo atual do POC (docs/product-direction.md), que hoje exige Análise Inconclusiva.'],
+  arvore:B('O','Oração','Tenho certeza de que ele virá','',[
+   B('SV','SV','Tenho certeza de que ele virá','predicado verbal',[
+    L('nuc','núcleo','Tenho','VT direto'),
+    B('SN','SN2','certeza de que ele virá','objeto direto de «Tenho»',[
+     L('nuc','núcleo','certeza'),
+     B('SN','SN3','de que ele virá','complemento nominal de «certeza» · or. sub. substantiva completiva nominal',[
+      L('base','preposição','de'),L('base','conjunção integrante','que'),
+      B('O','Oração encaixada','ele virá','',[
+       B('SN','SN1','ele','sujeito',[L('nuc','núcleo','ele','pronome')]),
+       B('SV','SV','virá','predicado verbal',[L('nuc','núcleo','virá','VI')])])])])])]),
+  morfologia:[['de que ele virá','«De» é preposição regida por «certeza»; «que» é conjunção integrante.','SN3 encaixado no SN2, dependente de «certeza».']]},
+ {frase:'A aula ficou muito clara.',status:'modelo',predicado:'Predicado nominal',
+  arvore:B('O','Oração','A aula ficou muito clara','',[
+   B('SN','SN1','A aula','sujeito',[L('base','Det','A'),L('nuc','núcleo','aula')]),
+   B('SV','SV','ficou muito clara','predicado nominal',[
+    L('base','VL','ficou','verbo de ligação'),
+    B('G','Predicativo do sujeito','muito clara','',[
+     L('base','E M Adv','muito','de «clara» · intensidade'),
+     L('nuc','núcleo nominal','clara','E M Adj de «aula»')])])]),
+  morfologia:[['muito, em «muito clara»','Advérbio de intensidade.','É E M Adv de «clara».']]},
+ {frase:'O juiz declarou o réu culpado.',status:'candidato',predicado:'Predicado verbo-nominal',
+  arvore:B('O','Oração','O juiz declarou o réu culpado','',[
+   B('SN','SN1','O juiz','sujeito',[L('base','Det','O'),L('nuc','núcleo','juiz')]),
+   B('SV','SV','declarou o réu culpado','predicado verbo-nominal',[
+    L('nuc','núcleo verbal','declarou','VT direto'),
+    B('SN','SN2','o réu','objeto direto de «declarou»',[L('base','Det','o'),L('nuc','núcleo','réu')]),
+    L('nuc','núcleo nominal','culpado','predicativo do objeto · E M Adj de «réu»')])])},
+ {frase:'A professora de Português revisou o texto ontem.',status:'candidato',predicado:'Predicado verbal',
+  arvore:B('O','Oração','A professora de Português revisou o texto ontem','',[
+   B('SN','SN1','A professora de Português','sujeito',[L('base','Det','A'),L('nuc','núcleo','professora'),L('base','E M Adj','de Português','de «professora»')]),
+   B('SV','SV','revisou o texto ontem','predicado verbal',[
+    L('nuc','núcleo','revisou','VT direto'),
+    B('SN','SN2','o texto','objeto direto de «revisou»',[L('base','Det','o'),L('nuc','núcleo','texto')]),
+    L('base','E M Adv','ontem','de «revisou» · tempo')])]),
+  morfologia:[['de Português','«De» é preposição e «Português» é substantivo.','A expressão inteira é E M Adj de «professora».']]}
+];
+
+const STATUS={modelo:['Análise-modelo das Regras V4',''],candidato:['Exemplo candidato, aguarda aprovação',''],candidata:['Análise Candidata · aguarda revisão',''],inconclusiva:['Análise Inconclusiva','inc']};
+
+function node(n,scope){
+  const kids=n.c||[];
+  if(n.k==='nuc'||n.k==='base'){
+    return `<div class="leaf ${n.k==='nuc'?'nuc':''} in-${scope}"><span class="w">${esc(n.t)}</span><span class="l"><b>${esc(n.r)}</b>${n.f?' · '+esc(n.f):''}</span></div>`;
+  }
+  const s=n.k==='SN'||n.k==='SV'?n.k:scope;
+  const count=(n.k==='SN'||n.k==='SV')?` <span>${n.k} - ${kids.length}</span>`:'';
+  return `<details class="blk k-${esc(n.k)} in-${s}" open><summary><b>${esc(n.r)}</b>${count}${n.f?` <span>${esc(n.f)}</span>`:''} <span class="q">«${esc(n.t)}»</span></summary><div class="kids">${n.ghost||''}${kids.map(c=>node(c,s)).join('')}</div></details>`;
+}
+
+function render(a,raw){
+  const st=STATUS[a.status]||STATUS.candidata;
+  const root=a.arvore?{...a.arvore}:null;
+  if(root&&a.sujeito) root.ghost=`<div class="ghost-subj">[${esc(a.sujeito)}] sujeito subentendido</div>`;
+  const warn=(a._avisos||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('');
+  const notas=(a.notas||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('');
+  const alt=(a.leituras||[]).length?`<p class="note"><b>Outras leituras sustentadas pelo texto:</b> ${a.leituras.map(esc).join(' · ')}</p>`:'';
+  const morf=(a.morfologia||[]).length?`<h2 style="margin-top:26px;font-size:22px">Quadro morfológico</h2><table class="stack"><thead><tr><th>Trecho</th><th>Classe ou formação</th><th>Relação mostrada na árvore</th></tr></thead><tbody>${a.morfologia.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
+  const js=raw?`<div class="row"><button class="ghost" id="cp" type="button">Copiar Anotação (JSON)</button><span class="small" id="cpm"></span></div><details style="margin-top:10px"><summary class="small">Ver Anotação Estruturada</summary><pre>${esc(JSON.stringify(raw,null,2))}</pre></details>`:'';
+  out.innerHTML=`<p class="frase">${esc(a.frase)}</p><div class="meta"><span class="badge ${st[1]}">${esc(st[0])}</span>${a.predicado?`<span>${esc(a.predicado)}</span>`:''}</div>${a.motivo?`<p class="note">${esc(a.motivo)}</p>`:''}${warn}${notas}${alt}${root?`<div class="tree">${node(root,'SN')}</div>`:''}${morf}${js}`;
+  const cp=document.getElementById('cp');
+  if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(raw,null,2));cpm.textContent='Copiado.'}catch(e){cpm.textContent='Não foi possível copiar; abra a anotação abaixo.'}};
+}
+
+const chips=document.getElementById('chips'),out=document.getElementById('out'),q=document.getElementById('q'),go=document.getElementById('go'),cap=document.getElementById('cap');
+chips.innerHTML=EX.map((e,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(e.frase)}</button>`).join('');
+function pick(i){[...chips.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));render(EX[i]);}
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
+pick(0);
+
+
+const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+function validate(a,frase){
+  const av=[],F=norm(frase),K=['O','SN','SV','G','nuc','base'];
+  if(!a||typeof a!=='object')return['A resposta não é um objeto JSON.'];
+  if(a.status!=='inconclusiva'){
+    if(!a.arvore||a.arvore.k!=='O')av.push('A árvore não começa por uma Oração.');
+    const walk=n=>{if(!n||typeof n!=='object')return;if(!K.includes(n.k))av.push(`Tipo de nó desconhecido: ${n.k}`);
+      if(n.t&&!F.includes(norm(n.t)))av.push(`O trecho «${n.t}» não aparece na frase original.`);(n.c||[]).forEach(walk)};
+    walk(a.arvore);
+    (a.morfologia||[]).forEach(r=>{if(!Array.isArray(r)||r.length!==3)av.push('Linha do quadro morfológico fora do formato.')});
+  }
+  return av.map(x=>'Validação: '+x);
+}
+
+// Endereço do Worker: preencher depois do deploy.
+const API='__WORKER_URL__/analisar';
+const code=document.getElementById('code');
+let ctl=null;
+try{code.value=sessionStorage.getItem('codigo')||''}catch(e){}
+cap.textContent='As frases digitadas são analisadas pelo Sabiazinho 4 (Maritaca) e conferidas pela página antes de aparecer. Peça o código de acesso ao operador.';
+const ERROS={codigo_invalido:'Código de acesso inválido.',limite_de_requisicoes:'Muitas análises seguidas. Aguarde um minuto e tente de novo.',frase_longa:'A frase é longa demais (máximo de 300 caracteres).',falha_no_modelo:'O modelo não respondeu. Tente de novo em instantes.',origem_nao_permitida:'Esta página não está autorizada a usar o analisador.'};
+
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();const frase=q.value.trim(),c=code.value.trim();if(!frase)return;
+  [...chips.children].forEach(b=>b.setAttribute('aria-pressed','false'));
+  if(!c){out.innerHTML='<p class="note">Digite o código de acesso para analisar frases novas. As análises-modelo acima funcionam sem código.</p>';code.focus();return}
+  if(ctl)ctl.abort();ctl=new AbortController();
+  go.disabled=true;out.innerHTML=`<p class="frase">${esc(frase)}</p><p class="small"><span class="spin"></span> Montando a árvore…</p>`;
+  try{
+    const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-codigo-acesso':c},body:JSON.stringify({frase}),signal:ctl.signal});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw{code:d.erro||'http_'+r.status};
+    try{sessionStorage.setItem('codigo',c)}catch(e){}
+    const a=d.anotacao;
+    if(!a){render({frase,status:'inconclusiva',motivo:'O modelo não devolveu uma anotação em JSON válido.',_avisos:[]},{bruto:d.bruto,uso:d.uso});return}
+    const av=validate(a,frase);
+    const view={...a,frase,_avisos:av};
+    if(av.length&&a.status!=='inconclusiva'){view.status='inconclusiva';view.motivo='A resposta não passou nas validações automáticas e não deve ser tratada como análise. A árvore aparece só para diagnóstico.'}
+    render(view,{...a,_uso:d.uso});
+  }catch(err){
+    if(err&&err.name==='AbortError')return;
+    const m=(err&&ERROS[err.code])||'Não foi possível concluir a análise. Verifique a conexão e tente de novo.';
+    out.innerHTML=`<p class="frase">${esc(frase)}</p><p class="note">${esc(m)}</p>`;
+    if(err&&err.code==='codigo_invalido'){try{sessionStorage.removeItem('codigo')}catch(e){}}
+  }finally{go.disabled=false}
+});
+}
+</script>
+</body>
+</html>
