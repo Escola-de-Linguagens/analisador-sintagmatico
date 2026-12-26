@@ -6,6 +6,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://analisador-sintagmatico.vitoriapena.workers.dev; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
+<meta name="description" content="Árvore de relações sintagmáticas segundo as Regras do Analisador da Escola de Linguagens.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1418" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d3d6e'/%3E%3Cpath d='M16 9v5M9 20v-6h14v6' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='8' r='3' fill='%23ffd8ad'/%3E%3Ccircle cx='9' cy='23' r='3' fill='%23dfeafa'/%3E%3Ccircle cx='23' cy='23' r='3' fill='%23dcf0e3'/%3E%3C/svg%3E">
 <script>try{const t=localStorage.getItem('tema');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Analisador Sintagmático</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,30 +21,50 @@
    LAYOUT: title, sentence bar, tree full width, then the morphological table and the rules key. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0f1418);--ink:light-dark(#15191d,#e8ecef);--mute:light-dark(#5b646d,#9aa5ae);--rule:light-dark(#e1e5e9,#26303a);--card:light-dark(#f6f8fa,#151c22);
---sn:light-dark(#1d3d6e,#4f7fc4);--snb:light-dark(#dfeafa,#24406a);--sv:light-dark(#1d5a3b,#4aa476);--svb:light-dark(#dcf0e3,#1f4a34);
---nuc:light-dark(#ffd8ad,#6b4317);--nucInk:light-dark(#5a3000,#ffe2c2);--ox:light-dark(#3b4550,#8693a0);--warn:light-dark(#8a4b00,#ffb766)}
+/* Preenchimentos com texto branco: no escuro ficam um pouco mais fundos para manter contraste AA (≥ 4,5:1). */
+--sn:light-dark(#1d3d6e,#3866aa);--snb:light-dark(#dfeafa,#24406a);--sv:light-dark(#1d5a3b,#2f7a52);--svb:light-dark(#dcf0e3,#1f4a34);
+--nuc:light-dark(#ffd8ad,#6b4317);--nucInk:light-dark(#5a3000,#ffe2c2);--ox:light-dark(#3b4550,#5a6673);--ei:light-dark(#5e2f8c,#7a4bb0);--eib:light-dark(#ede2f8,#40275f);--warn:light-dark(#8a4b00,#ffb766);
+/* Cor de texto de link, foco e destaque: legível sobre o fundo nos dois temas. */
+--acc:light-dark(#1d3d6e,#8fb4ea);--ok:light-dark(#1d5a3b,#7fcf9f);--shadow:0 1px 2px rgb(0 0 0/.05),0 4px 16px rgb(0 0 0/.05)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 h1,h2{font-family:Literata,Georgia,serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
 h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px;margin-bottom:12px}
-.lede{color:var(--mute);max-width:68ch;margin:10px 0 22px}
+.eyebrow{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.lede{color:var(--mute);max-width:68ch;margin:12px 0 22px}
 form{display:flex;gap:10px;flex-wrap:wrap}
-input{flex:1 1 320px;font:inherit;font-size:17px;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink)}
-input:focus,button:focus-visible,summary:focus-visible{outline:3px solid var(--sn);outline-offset:2px}
-button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--sn);color:#fff;cursor:pointer}
+input{flex:1 1 320px;font:inherit;font-size:17px;padding:12px 14px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);transition:border-color .15s}
+input:hover,textarea:hover,select:hover{border-color:color-mix(in srgb,var(--mute) 55%,var(--rule))}
+input:focus,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input:focus{border-color:var(--acc)}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--sn);color:#fff;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,filter .15s}
+:is(.pri,.dg .dn):not(:disabled):hover{filter:brightness(1.15)}:is(.pri,.dg .dn):not(:disabled):active{filter:brightness(.92)}
 button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
+button.ghost:not(:disabled):hover{border-color:var(--acc);background:var(--card)}
 button:disabled{opacity:.55;cursor:progress}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
-.chips button{background:var(--card);color:var(--ink);font-weight:500;border:1px solid var(--rule);min-height:40px;font-size:15px}
-.chips button[aria-pressed=true]{border-color:var(--sn);box-shadow:inset 0 0 0 1px var(--sn)}
-.result{margin-top:26px;border-top:1px solid var(--rule);padding-top:22px}
-.frase{font-family:Literata,Georgia,serif;font-size:clamp(22px,3vw,30px);margin:0 0 8px}
-.meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--mute);font-size:14px;margin-bottom:16px;align-items:center}
-.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--rule);color:var(--ink)}
+/* Área de composição: frase, botão e exemplos num só cartão, como o campo principal da página. */
+.composer{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
+.composer input{background:var(--bg)}
+.cnt-c{font-size:13px;color:var(--mute);margin:6px 2px 0;font-variant-numeric:tabular-nums;text-align:right}.cnt-c.lim{color:var(--warn);font-weight:600}.cnt-c:empty{display:none}
+.exemplos{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:15px;color:var(--mute)}
+.exemplos select{flex:1 1 260px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:10px;min-height:40px;padding:0 10px;max-width:100%;cursor:pointer}
+.exemplos select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.cap{margin:10px 2px 0}
+.result{margin-top:28px;padding-top:4px}
+.frase{font-family:Literata,Georgia,serif;font-size:clamp(22px,3vw,30px);margin:0 0 10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 12px;color:var(--mute);font-size:14px;margin-bottom:18px;align-items:center}
+.meta .pred{padding-left:12px;border-left:1px solid var(--rule)}
+/* Selo de status: cor e marca distinguem modelo (aprovado), candidato (a revisar) e inconclusiva. */
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--rule);color:var(--ink)}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.badge.b-ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.badge.b-rev{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 35%,transparent)}
 .badge.inc{color:var(--warn);border-color:currentColor}
-.note{border-left:3px solid var(--warn);padding:6px 12px;margin:0 0 14px;color:var(--ink);background:var(--card);border-radius:0 8px 8px 0;font-size:15px}
+.note{border-left:3px solid var(--warn);padding:8px 12px;margin:0 0 14px;color:var(--ink);background:var(--card);border-radius:0 8px 8px 0;font-size:15px}
+.note.info{border-left-color:var(--acc)}
+.note .row{margin-top:8px}
 .tree{overflow-x:auto;padding-bottom:6px}
 details.blk{border:2px solid var(--c);border-radius:12px;background:var(--bg);margin:0;flex:0 1 auto}
 details.blk>summary{list-style:none;cursor:pointer;background:var(--c);color:#fff;padding:6px 12px;border-radius:8px 8px 0 0;font-size:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
@@ -50,20 +73,41 @@ details.blk>summary::-webkit-details-marker{display:none}
 details.blk>summary::before{content:"▾";font-size:12px}details.blk:not([open])>summary::before{content:"▸"}
 summary b{font-weight:600}summary .q{opacity:.85;font-style:italic}
 .kids{display:flex;flex-wrap:wrap;gap:10px;padding:12px;align-items:flex-start}
-.k-O{--c:var(--ox)}.k-SN{--c:var(--sn)}.k-SV{--c:var(--sv)}.k-G{--c:color-mix(in srgb,var(--sv) 70%,var(--bg))}.k-G.in-SN{--c:color-mix(in srgb,var(--sn) 70%,var(--bg))}
+.k-O{--c:var(--ox)}.k-SN{--c:var(--sn)}.k-SV{--c:var(--sv)}.k-G{--c:color-mix(in srgb,var(--sv) 80%,var(--bg))}.k-G.in-SN{--c:color-mix(in srgb,var(--sn) 80%,var(--bg))}.k-EI{--c:var(--ei)}
 .leaf{border-radius:10px;padding:8px 12px;background:var(--snb);border:1px solid color-mix(in srgb,var(--sn) 25%,transparent)}
 .leaf.in-SV{background:var(--svb);border-color:color-mix(in srgb,var(--sv) 25%,transparent)}
+.leaf.in-EI{background:var(--eib);border-color:color-mix(in srgb,var(--ei) 35%,transparent)}
 .leaf.nuc{background:var(--nuc);color:var(--nucInk);border-color:transparent}
 .leaf .w{font-family:Literata,Georgia,serif;font-size:19px;display:block}
 .leaf .l{font-size:13px;display:block}.leaf .l b{font-weight:600}
-.ghost-subj{border:2px dashed var(--ox);border-radius:10px;padding:8px 12px;color:var(--mute);font-size:15px}
+.ghost-subj{border:2px dashed var(--ox);border-radius:10px;padding:8px 12px;color:var(--mute);font-size:15px}.ghost-subj.ind{border-style:dotted;border-width:3px}
+.suj-comp{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--sn)}
+:is(.leaf,.ghost-subj){cursor:help}:is(.leaf,.ghost-subj):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tip{position:fixed;z-index:5;max-width:min(320px,calc(100vw - 16px));background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 6px 24px rgb(0 0 0/.18);padding:10px 14px;font-size:14px;line-height:1.4;pointer-events:none}
+.tip[hidden]{display:none}.tip .w{font-family:Literata,Georgia,serif;font-size:16px}.tip dl{margin:6px 0 0;display:grid;gap:4px}.tip dt{font-size:12px;color:var(--mute)}.tip dd{margin:0}
 /* Diagrama em árvore: rótulos ligados por linhas, de cima para baixo. É a vista padrão. */
-.vista{display:inline-flex;border:1px solid var(--rule);border-radius:99px;padding:3px;gap:2px;margin:0 0 14px}
+/* Barra de ferramentas da análise e moldura da figura: a árvore fica num quadro próprio, como uma figura do caderno. */
+.ferr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.ferr .fit{margin-left:auto}
+.fig{position:relative;border:1px solid var(--rule);border-radius:14px;background:var(--card);padding:20px 16px 14px}
+:root[data-vista=blocos] .fig{background:none;border:0;padding:0}
+.fig .dg,.fig .tree{scrollbar-width:thin}
+/* Sombra nas bordas quando a árvore passa da largura: indica que há mais para os lados. */
+.fig::before,.fig::after{content:"";position:absolute;top:1px;bottom:1px;width:28px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:1}
+.fig::before{left:1px;border-radius:13px 0 0 13px;background:linear-gradient(to right,var(--card),transparent)}
+.fig::after{right:1px;border-radius:0 13px 13px 0;background:linear-gradient(to left,var(--card),transparent)}
+.fig[data-esq]::before,.fig[data-dir]::after{opacity:1}
+:root[data-vista=blocos] .fig::before,:root[data-vista=blocos] .fig::after,:root[data-vista=blocos] .fig .dica{display:none}
+.dica{margin:8px 0 0;text-align:center}.dica[hidden]{display:none}
+.fig.ajust .dg>ul{zoom:var(--z,1)}
+.vista{display:inline-flex;border:1px solid var(--rule);border-radius:99px;padding:3px;gap:2px;margin:0}
 .vista button{background:none;color:var(--mute);min-height:36px;padding:0 14px;border-radius:99px;font-weight:500;font-size:14px;display:inline-flex;gap:6px;align-items:center}.vista button:hover{color:var(--ink)}
 .vista button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
 :root:not([data-vista=blocos]) .tree{display:none}:root[data-vista=blocos] .dg:not(.sk){display:none}
 .dg{overflow-x:auto;padding-bottom:10px;--ln:color-mix(in srgb,var(--mute) 70%,transparent)}
-.dg>ul{width:max-content;margin-inline:auto;padding-top:0}
+/* div.dg>ul vence .dg ul (que zera a margem), então a árvore fica centrada quando cabe. */
+div.dg>ul{width:max-content;margin-inline:auto;padding-top:0}
 .dg ul{display:flex;justify-content:center;list-style:none;margin:0;padding:18px 0 0;position:relative}
 .dg ul:empty{display:none}
 .dg ul ul::before{content:"";position:absolute;top:0;left:50%;height:18px;border-left:1.5px solid var(--ln)}
@@ -74,13 +118,36 @@ summary b{font-weight:600}summary .q{opacity:.85;font-style:italic}
 .dg li:first-child::before,.dg li:last-child::after{border:0}
 .dg li:last-child:not(:only-child)::before{border-right:1.5px solid var(--ln);border-radius:0 8px 0 0}
 .dg li:first-child:not(:only-child)::after{border-radius:8px 0 0 0}
+.dg li:only-child::after{border-left:1.5px solid var(--ln)}
 .dg>ul>li{padding-top:0}.dg>ul>li::before,.dg>ul>li::after{display:none}
 .dg .dn{background:var(--c);color:#fff;min-height:0;padding:6px 12px;border-radius:8px;font-weight:400;font-size:14px;line-height:1.3;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
 .dg .dn b{font-weight:600}.dg .dn .cnt{font-size:12px;opacity:.85}.dg .dn .fn{font-size:12.5px;opacity:.92;max-width:24ch}
 .dg .dn[aria-expanded=false]{outline:2px dashed var(--c);outline-offset:2px}
-.dg .q{display:none;font-family:Literata,Georgia,serif;font-size:15px;color:var(--mute);margin-top:6px;max-width:30ch;text-align:center}
-.dg .dn[aria-expanded=false]~.q{display:block}.dg .dn[aria-expanded=false]~ul{display:none}
+/* Frase na base: cada ramo se estica até o fundo da árvore, então as palavras ficam numa linha só, na ordem da frase.
+   Os irmãos de um ramo têm a mesma altura (align-items: stretch); a lista de filhos ocupa o resto do ramo, e uma haste
+   liga cada folha ao seu bloco. Um bloco recolhido mostra seu trecho na mesma linha. */
+.dg li>ul{flex:1 0 auto}
+.dg .fo>.haste{flex:1 0 0;align-self:stretch;margin-left:50%;border-left:1.5px solid var(--ln)}
+/* No último irmão a curva do conector é a borda direita de uma caixa que termina no centro. A haste (e a linha do
+   bloco recolhido) é desenhada do mesmo jeito, para cair no mesmo pixel em qualquer densidade de tela. */
+.dg li:last-child:not(:only-child)>.haste{margin-left:0;margin-right:50%;border-left:0;border-right:1.5px solid var(--ln)}
+.dg li:last-child:not(:only-child)>.q::before{margin-left:0;margin-right:50%;border-left:0;border-right:1.5px dashed var(--ln)}
+.dg .q{display:none;font-family:Literata,Georgia,serif;font-size:17px;color:var(--ink);max-width:30ch;text-align:center}
+.dg .q::before{content:"";flex:1 0 0;align-self:stretch;margin-left:50%;min-height:10px;border-left:1.5px dashed var(--ln);margin-bottom:6px}
+.dg .dn[aria-expanded=false]~.q{display:flex;flex-direction:column;align-items:center;flex:1 0 auto}.dg .dn[aria-expanded=false]~ul{display:none}
 .dg .leaf{text-align:center;max-width:26ch}.dg .leaf .w{margin:1px 0}
+/* Classificação das folhas: some e volta encolhendo largura e altura de verdade, então a árvore se reacomoda
+   sem saltos. Ao ocultar, o texto apaga antes de encolher; ao mostrar, a caixa abre primeiro e o texto aparece depois. */
+.dg .leaf .l{max-width:26ch;max-height:4.6em;margin-inline:auto;overflow:hidden;transition:max-width .34s var(--sair),max-height .34s var(--sair),opacity .22s ease .14s,visibility 0s}
+:root[data-classif=oculta] .dg .leaf .l{max-width:0;max-height:0;opacity:0;visibility:hidden;transition:max-width .34s var(--sair) .06s,max-height .34s var(--sair) .06s,opacity .12s ease,visibility 0s .4s}
+@supports (interpolate-size:allow-keywords){:root{interpolate-size:allow-keywords}.dg .leaf .l{max-width:max-content;max-height:max-content}}
+:root[data-classif-mov] .dg .leaf .l{white-space:nowrap}
+.classif,.fit{background:none;color:var(--mute);min-height:36px;padding:0 10px;font-weight:500;font-size:14px;display:inline-flex;gap:8px;align-items:center;margin:0}.classif:hover,.fit:hover{color:var(--ink)}
+.fit[hidden]{display:none}.dg:focus-visible{outline:3px solid var(--acc);outline-offset:4px;border-radius:8px}.fit[aria-pressed=true]{color:var(--ink)}
+.classif .trk{flex:none;width:30px;height:18px;border-radius:99px;background:var(--rule);position:relative}
+.classif .trk::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--bg);transition:transform .15s var(--sair)}
+.classif[aria-checked=true] .trk{background:var(--sn)}.classif[aria-checked=true] .trk::after{transform:translateX(12px)}
+:root[data-vista=blocos] :is(.classif,.fit){display:none}
 .dg .ghost-subj{text-align:center}
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}th{font-weight:600;color:var(--mute);font-size:13px}
@@ -112,7 +179,7 @@ pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;paddi
 .lmsg{animation:surgir .3s var(--sair) both}
 .dg.entra li{animation:brotar .34s var(--sair) both;animation-delay:calc(var(--d)*70ms)}
 .tree.entra{animation:surgir .3s var(--sair) both}
-@media(prefers-reduced-motion:reduce){.frase.lendo span,.sk li,.sk .skn,.lmsg,.dg.entra li,.tree.entra{animation:none}.sk .skn{opacity:.7}}
+@media(prefers-reduced-motion:reduce){.frase.lendo span,.sk li,.sk .skn,.lmsg,.dg.entra li,.tree.entra{animation:none}.dg .leaf .l,.classif .trk::after{transition:none}.sk .skn{opacity:.7}}
 #gate{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:24px max(5vw,16px);overflow:auto}
 #gate[hidden]{display:none}
 .gcard{width:min(100%,460px)}
@@ -122,55 +189,70 @@ pre{background:var(--card);border:1px solid var(--rule);border-radius:10px;paddi
 .ou{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px;margin:6px 0 14px}
 .ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--rule)}
 .gskip{width:100%}
-.gskip:hover{border-color:var(--sn)}
+.gskip:hover{border-color:var(--acc)}
 .ghint{text-align:center;margin:8px 0 0}
 .rev{margin-top:30px;border-top:1px solid var(--rule);padding-top:22px}.rev h2{font-size:22px;margin-bottom:6px}
 .dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:14px 0}
 .decb{background:var(--bg);color:var(--ink);border:1.5px solid var(--rule);text-align:left;padding:10px 14px;display:flex;flex-direction:column;gap:2px;font-weight:400}
-.decb span{font-size:14px;color:var(--mute)}.decb:hover{border-color:var(--sn)}
-.decb[aria-pressed=true]{border-color:var(--sn);box-shadow:inset 0 0 0 1px var(--sn);background:var(--card)}
+.decb span{font-size:14px;color:var(--mute)}.decb:hover{border-color:var(--acc)}
+.decb[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--card)}
 .cats{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:4px 16px}
 .cats[hidden]{display:none}
 .cats legend{font-weight:600;padding:0 6px}.cats label{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
 .cats input{width:18px;height:18px;flex:none}
 .com{display:block}.com span{display:block;font-weight:600;margin-bottom:6px;font-size:15px}
 textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
-textarea:focus,.cats input:focus-visible,.decb:focus-visible{outline:3px solid var(--sn);outline-offset:2px}
+textarea:focus,.cats input:focus-visible,.decb:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .avisos{margin:6px 0 0;padding-inline-start:20px}.avisos li{margin:3px 0}
 .gcard .err{color:var(--warn);min-height:1.5em;margin:4px 0 0;font-size:15px}
-.linkbtn{background:none;border:0;color:var(--sn);font-weight:500;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.linkbtn{background:none;border:0;color:var(--acc);font-weight:500;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}.linkbtn:hover{text-decoration-thickness:2px}
 .acesso{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
-.topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+/* Estado de acesso como selo: ponto verde com código, ponto neutro em modo leitura. */
+.acesso .st{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid var(--rule);border-radius:99px;color:var(--ink);font-weight:500}
+.acesso .st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}.acesso .st.on::before{background:var(--ok)}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:28px}
+.rodape{border-top:1px solid var(--rule);padding:22px max(5vw,16px);color:var(--mute);font-size:13px}
+.rodape .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+.howto{margin:14px 0 0;padding-inline-start:20px;color:var(--mute);font-size:14px;max-width:90ch}.howto li{margin:4px 0}.howto b{color:var(--ink);font-weight:600}
 .tema{display:inline-flex;border:1px solid var(--rule);border-radius:99px;padding:3px;gap:2px}
 .tema button{background:none;color:var(--mute);width:40px;min-height:36px;padding:0;display:grid;place-items:center;border-radius:99px}.tema button:hover{color:var(--ink)}
 .tema button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
 .gtop{position:absolute;top:0;left:0;right:0;padding:clamp(24px,4vw,56px) max(5vw,16px) 0}.gtop .topo{justify-content:flex-end}
 .acesso .linkbtn{min-height:32px;font-size:14px}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.kids{padding:8px;gap:8px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.kids{padding:8px;gap:8px}
+  .composer{padding:12px}.composer form>button{flex:1 1 100%}.exemplos select{flex-basis:100%}
+  .acesso .longo{display:none}.topo{flex-wrap:nowrap;margin-bottom:22px}
+  .fig{padding:16px 10px 12px;margin-inline:-6px}.meta .pred{border:0;padding:0}.acesso{flex-wrap:nowrap}.ferr .fit{margin-left:0}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <section id="gate" hidden><div class="gtop"><div class="wrap topo"><div class="tema" role="group" aria-label="Tema"><button type="button" data-t="auto" aria-label="Tema automático" title="Automático (segue o sistema)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg></button><button type="button" data-t="light" aria-label="Tema claro" title="Claro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button type="button" data-t="dark" aria-label="Tema escuro" title="Escuro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z"/></svg></button></div></div></div><div class="gcard">
+  <p class="eyebrow">Escola de Linguagens · Linguagem 5.0</p>
   <h1>Analisador Sintagmático</h1>
   <p class="lede" style="margin:0">Página de testes para a Especialista Linguística. Digite o código de acesso para analisar frases novas.</p>
   <form id="gf">
     <input id="gcode" type="password" aria-label="Código de acesso" placeholder="Código de acesso" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-    <button id="gbtn" type="submit">Entrar</button>
+    <button id="gbtn" class="pri" type="submit">Entrar</button>
     <p class="err" id="gerr" aria-live="polite"></p>
   </form>
   <div class="ou" aria-hidden="true">ou</div>
-  <button class="ghost gskip" id="gskip" type="button">Ver as análises-modelo</button>
+  <button class="ghost gskip" id="gskip" type="button">Ver os exemplos prontos</button>
   <p class="small ghint">Sem código. Mostra os exemplos prontos, mas não analisa frases novas.</p>
 </div></section>
+<main>
 <section class="band"><div class="wrap">
-  <div class="topo"><div class="acesso" id="acesso"></div><div class="tema" role="group" aria-label="Tema"><button type="button" data-t="auto" aria-label="Tema automático" title="Automático (segue o sistema)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg></button><button type="button" data-t="light" aria-label="Tema claro" title="Claro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button type="button" data-t="dark" aria-label="Tema escuro" title="Escuro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z"/></svg></button></div></div>
+  <header class="topo"><div class="acesso" id="acesso"></div><div class="tema" role="group" aria-label="Tema"><button type="button" data-t="auto" aria-label="Tema automático" title="Automático (segue o sistema)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg></button><button type="button" data-t="light" aria-label="Tema claro" title="Claro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button type="button" data-t="dark" aria-label="Tema escuro" title="Escuro"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z"/></svg></button></div></header>
+  <p class="eyebrow">Escola de Linguagens · Linguagem 5.0 · Regras v1.5 (minuta)</p>
   <h1>Analisador Sintagmático</h1>
-  <p class="lede">Árvore de relações sintagmáticas segundo as Regras do Analisador (Escola de Linguagens · Linguagem 5.0, v1.4). Escolha uma análise-modelo ou digite uma frase para gerar uma <b>Análise Candidata</b>, que ainda precisa ser revisada pela especialista.</p>
+  <p class="lede">Árvore de relações sintagmáticas segundo as Regras do Analisador. Abra um exemplo ou digite uma frase para gerar uma <b>Análise Candidata</b>, que ainda passa pela revisão da especialista.</p>
+  <div class="composer">
   <form id="f">
-    <input id="q" aria-label="Frase para analisar" placeholder="Digite uma frase em português…" autocomplete="off">
-    <button id="go" type="submit">Analisar</button>
+    <input id="q" aria-label="Frase para analisar" aria-describedby="cap" placeholder="Digite uma frase em português…" autocomplete="off" maxlength="300" enterkeyhint="go" lang="pt-BR">
+    <button id="go" class="pri" type="submit">Analisar</button>
   </form>
-  <div class="chips" id="chips" aria-label="Análises-modelo"></div>
-  <p class="small" id="cap"></p>
+  <p class="cnt-c" id="qc" aria-live="polite"></p>
+  <div class="exemplos"><label for="chips">Ou abra um exemplo:</label><select id="chips"></select></div>
+  </div>
+  <p class="small cap" id="cap"></p>
   <div class="result" id="out" aria-live="polite"></div>
 </div></section>
 
@@ -180,94 +262,338 @@ textarea:focus,.cats input:focus-visible,.decb:focus-visible{outline:3px solid v
     <div><span class="sw" style="background:var(--sn)"></span><span><b>SN</b>: bloco nominal, inclusive quando está encaixado no SV.</span></div>
     <div><span class="sw" style="background:var(--snb)"></span><span><b>SN Base</b>: elemento não nuclear dentro do SN.</span></div>
     <div><span class="sw" style="background:var(--sv)"></span><span><b>SV</b>: bloco do predicado.</span></div>
-    <div><span class="sw" style="background:var(--svb)"></span><span><b>SV Base</b>: elemento não nuclear dentro do SV.</span></div>
-    <div><span class="sw" style="background:var(--nuc)"></span><span><b>Núcleo</b>: núcleo do SN ou do SV. No predicado verbo-nominal, os dois núcleos.</span></div>
-    <div><span class="sw" style="border:2px dashed var(--ox)"></span><span><b>[sujeito]</b>: sujeito subentendido, recuperado pela flexão.</span></div>
+    <div><span class="sw" style="background:var(--svb)"></span><span><b>SV Base</b>: elemento não nuclear dentro do SV, como o verbo de ligação (VL) e o auxiliar (Aux).</span></div>
+    <div><span class="sw" style="background:var(--nuc)"></span><span><b>Núcleo</b>: núcleo do SN ou do SV. No predicado nominal, só o nome; no verbo-nominal, o verbo e o nome.</span></div>
+    <div><span class="sw" style="background:var(--ei)"></span><span><b>EI</b>: Enunciado Interjetivo, independente da oração.</span></div>
+    <div><span class="sw" style="background:var(--sn);scale:.75;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--sn)"></span><span><b>SN1 com contorno duplo</b>: mais de um núcleo no sujeito.</span></div>
+    <div><span class="sw" style="border:2px dashed var(--ox)"></span><span><b>[nós], tracejado</b>: sujeito subentendido, fora da frase.</span></div>
+    <div><span class="sw" style="border:3px dotted var(--ox)"></span><span><b>[ ? ], pontilhado</b>: sujeito indeterminado.</span></div>
   </div>
-  <p class="small">«SN - 2» e «SV - 3» contam os elementos expressos no primeiro nível do bloco. A análise abre no <b>Diagrama</b>; use o botão <b>Blocos</b> acima da análise para ver os blocos encaixados (a escolha fica guardada neste navegador). No diagrama, clique num rótulo (SN1, SV…) para recolher ou expandir o ramo; nos blocos, clique no cabeçalho.</p>
+  <p class="small" style="margin:16px 0 0;font-size:14px;max-width:90ch"><b>Det</b>: determinante. <b>E M Adj</b> e <b>E M Adv</b>: elementos modificadores. <b>Rel</b>: preposição ou conjunção. <b>VI, VTD, VTI, VTDI</b>: verbo intransitivo, transitivo direto, indireto, direto e indireto. Quando a oração não tem sujeito, não há SN1.</p>
+  <ul class="howto">
+    <li>Passe o mouse, toque ou use a tecla Tab num elemento para ver classe, relação e função.</li>
+    <li><b>«SN - 2», «SV - 3»</b>: quantos elementos estão expressos no primeiro nível do bloco.</li>
+    <li><b>Diagrama</b> é a vista padrão; <b>Blocos</b> mostra os blocos encaixados. A escolha fica guardada neste navegador.</li>
+    <li>No diagrama, clique num rótulo (SN1, SV…) para recolher ou expandir o ramo; nos blocos, clique no cabeçalho.</li>
+    <li>Árvores largas: deslize para os lados ou use <b>Ajustar à largura</b>.</li>
+  </ul>
 </div></section>
+</main>
+<footer class="rodape"><div class="wrap"><span>Escola de Linguagens · Analisador Sintagmático</span><span>Página de testes · as análises novas são candidatas até a revisão da especialista</span></div></footer>
 
 <script>
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const B=(k,r,t,f,c)=>({k,r,t,f,c});const L=(k,r,t,f)=>({k,r,t,f});
-const EX=[
- {frase:'João deu um presente à amiga.',status:'modelo',predicado:'Predicado verbal',
-  arvore:B('O','Oração','João deu um presente à amiga','',[
-   B('SN','SN1','João','sujeito',[L('nuc','núcleo','João','substantivo próprio')]),
-   B('SV','SV','deu um presente à amiga','predicado verbal',[
-    L('nuc','núcleo','deu','VT direto e indireto'),
-    B('SN','SN2','um presente','objeto direto de «deu»',[L('base','Det','um'),L('nuc','núcleo','presente')]),
-    B('SN','SN3','à amiga','objeto indireto de «deu»',[L('base','prep. + Det','à'),L('nuc','núcleo','amiga')])])]),
-  morfologia:[['à amiga','«À» reúne a preposição «a» e o artigo definido «a».','O bloco inteiro é SN3, objeto indireto de «deu».']]},
- {frase:'Tenho certeza de que ele virá.',status:'modelo',predicado:'Predicado verbal',sujeito:'eu',
-  notas:['Período composto por subordinação: está nas Regras V4, mas fora do escopo atual do POC (docs/product-direction.md), que hoje exige Análise Inconclusiva.'],
-  arvore:B('O','Oração','Tenho certeza de que ele virá','',[
-   B('SV','SV','Tenho certeza de que ele virá','predicado verbal',[
-    L('nuc','núcleo','Tenho','VT direto'),
-    B('SN','SN2','certeza de que ele virá','objeto direto de «Tenho»',[
-     L('nuc','núcleo','certeza'),
-     B('SN','SN3','de que ele virá','complemento nominal de «certeza» · or. sub. substantiva completiva nominal',[
-      L('base','preposição','de'),L('base','conjunção integrante','que'),
-      B('O','Oração encaixada','ele virá','',[
-       B('SN','SN1','ele','sujeito',[L('nuc','núcleo','ele','pronome')]),
-       B('SV','SV','virá','predicado verbal',[L('nuc','núcleo','virá','VI')])])])])])]),
-  morfologia:[['de que ele virá','«De» é preposição regida por «certeza»; «que» é conjunção integrante.','SN3 encaixado no SN2, dependente de «certeza».']]},
- {frase:'A aula ficou muito clara.',status:'modelo',predicado:'Predicado nominal',
-  arvore:B('O','Oração','A aula ficou muito clara','',[
-   B('SN','SN1','A aula','sujeito',[L('base','Det','A'),L('nuc','núcleo','aula')]),
-   B('SV','SV','ficou muito clara','predicado nominal',[
-    L('base','VL','ficou','verbo de ligação'),
-    B('G','Predicativo do sujeito','muito clara','',[
-     L('base','E M Adv','muito','de «clara» · intensidade'),
-     L('nuc','núcleo nominal','clara','E M Adj de «aula»')])])]),
-  morfologia:[['muito, em «muito clara»','Advérbio de intensidade.','É E M Adv de «clara».']]},
- {frase:'O juiz declarou o réu culpado.',status:'candidato',predicado:'Predicado verbo-nominal',
-  arvore:B('O','Oração','O juiz declarou o réu culpado','',[
-   B('SN','SN1','O juiz','sujeito',[L('base','Det','O'),L('nuc','núcleo','juiz')]),
-   B('SV','SV','declarou o réu culpado','predicado verbo-nominal',[
-    L('nuc','núcleo verbal','declarou','VT direto'),
-    B('SN','SN2','o réu','objeto direto de «declarou»',[L('base','Det','o'),L('nuc','núcleo','réu')]),
-    L('nuc','núcleo nominal','culpado','predicativo do objeto · E M Adj de «réu»')])])},
- {frase:'A professora de Português revisou o texto ontem.',status:'candidato',predicado:'Predicado verbal',
-  arvore:B('O','Oração','A professora de Português revisou o texto ontem','',[
-   B('SN','SN1','A professora de Português','sujeito',[L('base','Det','A'),L('nuc','núcleo','professora'),L('base','E M Adj','de Português','de «professora»')]),
-   B('SV','SV','revisou o texto ontem','predicado verbal',[
-    L('nuc','núcleo','revisou','VT direto'),
-    B('SN','SN2','o texto','objeto direto de «revisou»',[L('base','Det','o'),L('nuc','núcleo','texto')]),
-    L('base','E M Adv','ontem','de «revisou» · tempo')])]),
-  morfologia:[['de Português','«De» é preposição e «Português» é substantivo.','A expressão inteira é E M Adj de «professora».']]}
-];
+/* núcleo:início. Funções puras, sem DOM. deploy/worker/test/nucleo.test.mjs lê este trecho e o testa. */
+const VERBOS=['V','VI','VTD','VTI','VTDI'];
+const ROTULOS=['Período','Oração','EI','SN','SN1','SN2','SN3','SV','Det','Núcleo','E M Adj','E M Adv','Rel','Rel + Det',...VERBOS,'VL','Aux'];
+// Só estes podem ter elementos internos.
+const COM_FILHOS=['Período','Oração','EI','SN','SN1','SN2','SN3','SV','E M Adj','E M Adv'];
+const SUJEITOS={simples:'Sujeito simples',composto:'Sujeito composto',subentendido:'Sujeito subentendido',indeterminado:'Sujeito indeterminado','sem sujeito':'Oração sem sujeito',oracional:'Sujeito oracional'};
+const ehSN=r=>/^SN\d?$/.test(r||'');
+// Compara trechos por palavras: ignora pontuação, espaços e maiúsculas, e separa hífens («disse-me»).
+const palavras=s=>String(s??'').normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+const folhas=n=>n.c.length?n.c.flatMap(folhas):[n];
+const percorre=(n,f,pai=null)=>{f(n,pai);n.c.forEach(x=>percorre(x,f,n))};
 
-const STATUS={modelo:['Análise-modelo das Regras V4',''],candidato:['Exemplo candidato, aguarda aprovação',''],candidata:['Análise Candidata · aguarda revisão',''],inconclusiva:['Análise Inconclusiva','inc']};
+// O papel visual sai do rótulo, e não do que o modelo diz: só o E M Adj precisa de "nuc" para ser núcleo.
+function tipo(n){
+  const r=n.r;
+  if(r==='Período'||r==='Oração')return'O';
+  if(r==='EI'||r==='SV')return r;
+  if(ehSN(r))return'SN';
+  if(n.c.length)return'G';
+  return r==='Núcleo'||VERBOS.includes(r)||(r==='E M Adj'&&n.nuc)?'nuc':'base';
+}
 
-function node(n,scope){
-  const kids=n.c||[];
-  // Um bloco sem elementos internos é desenhado como elemento simples.
-  const leaf=n.k==='nuc'||n.k==='base'||(n.k!=='O'&&!kids.length);
-  if(leaf){
-    const nuc=n.k==='nuc'||(n.k!=='base'&&/núcleo/i.test(n.r||''));
-    const sc=n.k==='SN'||n.k==='SV'?n.k:scope;
-    return `<div class="leaf ${nuc?'nuc':''} in-${sc}"><span class="w">${esc(n.t)}</span><span class="l"><b>${esc(n.r)}</b>${n.f?' · '+esc(n.f):''}</span></div>`;
+// Monta a árvore a partir da lista plana "nos" (id + pai) e põe os elementos na ordem da frase.
+function montar(a,frase){
+  const er=[];
+  if(!a||typeof a!=='object')return{arvore:null,erros:er};
+  const nos=Array.isArray(a.nos)?a.nos:[],M=new Map();
+  if(a.status==='inconclusiva'&&!nos.length)return{arvore:null,erros:er};
+  for(const n of nos){
+    if(!n||typeof n!=='object'||n.id==null){er.push('Um elemento da árvore veio sem identificação e ficou de fora do desenho.');continue}
+    const id=String(n.id);
+    if(M.has(id)){er.push(`Dois elementos da árvore vieram com a mesma identificação (um deles é «${n.t||n.r||''}»), então um deles ficou de fora.`);continue}
+    M.set(id,{r:String(n.r??''),t:String(n.t??''),cl:String(n.cl??''),fn:String(n.fn??''),nuc:n.nuc===true,alvo:n.alvo==null?null:String(n.alvo),c:[],id,pai:n.pai==null?null:String(n.pai)});
   }
-  const s=n.k==='SN'||n.k==='SV'?n.k:scope;
-  const count=(n.k==='SN'||n.k==='SV')?` <span>${n.k} - ${kids.length}</span>`:'';
-  return `<details class="blk k-${esc(n.k)} in-${s}" open><summary><b>${esc(n.r)}</b>${count}${n.f?` <span>${esc(n.f)}</span>`:''} <span class="q">«${esc(n.t)}»</span></summary><div class="kids">${n.ghost||''}${kids.map(c=>node(c,s)).join('')}</div></details>`;
+  const raizes=[...M.values()].filter(n=>n.pai===null);
+  if(raizes.length!==1)er.push(raizes.length?`A análise deveria partir de uma única raiz, mas veio dividida em ${raizes.length} partes soltas.`:'A análise não indicou qual é a Oração principal.');
+  let soltos=0;
+  for(const n of M.values()){if(n.pai===null)continue;const p=M.get(n.pai);if(p)p.c.push(n);else{er.push(`«${n.t||n.r}» não foi ligado a nenhum bloco da frase.`);soltos++}}
+  const raiz=raizes[0]||null;
+  if(!raiz)return{arvore:null,erros:er};
+  let vistos=0;percorre(raiz,()=>vistos++);
+  if(!soltos&&raizes.length===1&&vistos<M.size)er.push('Parte da árvore ficou sem ligação com a Oração principal.');
+  percorre(raiz,n=>{n.k=tipo(n)});
+  ordenar(raiz,palavras(frase??raiz.t));
+  return{arvore:raiz,erros:er};
+}
+
+// Localiza cada trecho na frase e ordena os irmãos por essa posição.
+function ordenar(raiz,W){
+  const usadas=new Set();
+  const acha=(w,lo,hi,desde)=>{
+    if(!w.length)return-1;
+    const cabe=s=>w.every((x,i)=>W[s+i]===x&&!usadas.has(s+i));
+    for(let s=desde;s+w.length<=hi;s++)if(cabe(s))return s;
+    for(let s=lo;s<desde&&s+w.length<=hi;s++)if(cabe(s))return s;
+    return-1;
+  };
+  const rec=(n,lo,hi)=>{
+    let cursor=lo;
+    for(const c of n.c){
+      const w=palavras(c.t),s=acha(w,lo,hi,cursor);
+      c._i=s<0?cursor:s;
+      if(c.c.length)rec(c,s<0?lo:s,s<0?hi:s+w.length);
+      if(s>=0){for(let i=s;i<s+w.length;i++)usadas.add(i);cursor=s+w.length}
+    }
+    n.c.sort((x,y)=>x._i-y._i);
+  };
+  rec(raiz,0,W.length);
+}
+
+function validate(a,frase){
+  if(!a||typeof a!=='object')return['A resposta não é um objeto JSON.'];
+  if(a.status==='inconclusiva')return[];
+  const av=[],raiz=a.arvore;
+  if(!raiz)return['A resposta não trouxe uma árvore.'];
+  if(!['Oração','Período'].includes(raiz.r))av.push('A árvore não começa por uma Oração ou um Período.');
+  const ids=new Set(),oracoes=[];
+  percorre(raiz,n=>{ids.add(n.id);if(n.r==='Oração')oracoes.push(n)});
+
+  // Rótulos, encaixes e campos de cada elemento.
+  percorre(raiz,(n,pai)=>{
+    const q=`«${n.t||n.r}»`,p=pai&&pai.r;
+    if(!ROTULOS.includes(n.r)){av.push(`${q} veio com o rótulo «${n.r}», que não existe nas Regras.`);return}
+    if(!n.t)av.push(`Um elemento «${n.r}» veio sem dizer qual parte da frase ele cobre.`);
+    if(n.c.length&&!COM_FILHOS.includes(n.r))av.push(`${q} (${n.r}) não pode ter outros elementos dentro.`);
+    if(!n.c.length&&(['Período','Oração','SV'].includes(n.r)||ehSN(n.r)))av.push(`${q} (${n.r}) veio sem os elementos internos.`);
+    if(n.k==='G'&&n.c.length===1)av.push(`«${n.c[0].t}» foi colocado sozinho dentro de um agrupamento; deveria aparecer como elemento simples.`);
+    if(n.r!=='Período'&&n.r!=='Oração'&&(!n.cl||!n.fn))av.push(`${q} (${n.r}) veio sem ${!n.cl&&!n.fn?'classe e função':!n.cl?'classe':'função'} para o quadro.`);
+    if(n.alvo&&!ids.has(n.alvo))av.push(`${q} (${n.r}) aponta para um elemento que não existe na árvore.`);
+    if(!pai)return;
+    const errado=
+      n.r==='Período'?true:
+      n.r==='EI'?p!=='Período':
+      n.r==='SN1'||n.r==='SV'?p!=='Oração':
+      n.r==='SN2'?!['SV','Oração'].includes(p):
+      n.r==='SN3'?!(['SV','Oração'].includes(p)||ehSN(p)):
+      n.r==='SN'?['Oração','Período'].includes(p):
+      n.r==='VL'||n.r==='Aux'||VERBOS.includes(n.r)?p!=='SV':
+      n.r==='Det'||n.r==='Núcleo'||n.r==='Rel + Det'?['SV','Oração','Período'].includes(p):
+      p==='Período'?n.r!=='Oração':false;
+    if(errado)av.push(`${q} (${n.r}) não pode ficar diretamente dentro de ${p}.`);
+    // «Alunos novos» separado de «os»: o núcleo e seus modificadores ficam no mesmo SN.
+    if(ehSN(n.r)&&!n.c.some(x=>x.k==='nuc'||x.k==='SN'||x.r==='Oração'))av.push(`${q} (${n.r}) veio sem núcleo.`);
+  });
+  if(oracoes.length>1)av.push('A frase foi analisada com mais de uma oração. Período composto ainda está fora do escopo do analisador.');
+
+  // Toda palavra da frase aparece uma vez, na ordem original.
+  const F=palavras(frase),L=folhas(raiz).flatMap(x=>palavras(x.t));
+  if(F.join(' ')!==L.join(' ')){
+    const sobra=(x,y)=>{const r=[...y];return x.filter(w=>{const i=r.indexOf(w);if(i<0)return true;r.splice(i,1);return false})};
+    const falta=sobra(F,L),mais=sobra(L,F),lista=x=>[...new Set(x)].map(w=>`«${w}»`).join(', ');
+    if(falta.length)av.push(`Palavras da frase que ficaram fora da árvore: ${lista(falta)}.`);
+    const fora=mais.filter(w=>!F.includes(w)),rep=mais.filter(w=>F.includes(w));
+    if(fora.length)av.push(`A árvore traz palavras que não estão na frase: ${lista(fora)}.`);
+    if(rep.length)av.push(`A árvore repete palavras da frase: ${lista(rep)}.`);
+    if(!falta.length&&!mais.length)av.push('A árvore não mantém a ordem das palavras da frase.');
+  }else percorre(raiz,n=>{if(n.c.length&&palavras(n.t).join(' ')!==folhas(n).flatMap(x=>palavras(x.t)).join(' '))av.push(`Os elementos dentro de «${n.t}» (${n.r}) não formam esse trecho.`)});
+
+  // Sujeito e predicado da oração principal.
+  const o=oracoes[0];
+  if(!o){if(a.sujeito||a.predicado)av.push('A análise indicou sujeito ou predicado, mas a frase não tem oração.');return av}
+  const sn1=o.c.filter(n=>n.r==='SN1'),svs=o.c.filter(n=>n.r==='SV'),ts=a.tipo_sujeito;
+  if(svs.length!==1)av.push(svs.length?'A oração veio com mais de um SV.':'A oração veio sem SV.');
+  if(sn1.length>1)av.push('A oração veio com mais de um SN1.');
+  if(!SUJEITOS[ts])av.push('A análise não indicou o tipo de sujeito.');
+  else if(['simples','composto','oracional'].includes(ts)){
+    if(!sn1.length)av.push(`${SUJEITOS[ts]} indicado, mas a árvore não tem SN1.`);
+    if(a.sujeito)av.push(`O modelo indicou sujeito subentendido («${a.sujeito}»), mas o sujeito está escrito na frase.`);
+    if(sn1.length===1){const nu=sn1[0].c.filter(n=>n.k==='nuc'||n.r==='SN').length;
+      if(ts==='simples'&&nu>1)av.push('O sujeito foi indicado como simples, mas o SN1 tem mais de um núcleo.');
+      if(ts==='composto'&&nu<2)av.push('O sujeito foi indicado como composto, mas o SN1 tem um só núcleo.')}
+  }else{
+    if(sn1.length)av.push(`A análise indicou «${SUJEITOS[ts]}», mas a árvore tem SN1 («${sn1[0].t}»).`);
+    if(ts==='subentendido'&&!a.sujeito)av.push('O sujeito subentendido veio sem o pronome recuperado.');
+    if(ts!=='subentendido'&&a.sujeito)av.push(`«${a.sujeito}» foi indicado como sujeito, mas o tipo de sujeito é «${SUJEITOS[ts]}».`);
+  }
+  if(svs.length===1){
+    const sv=svs[0],i=o.c.indexOf(sv),dep=o.c[i+1];
+    if(dep&&['SN2','SN3','E M Adv'].includes(dep.r))av.push(`«${dep.t}» (${dep.r}) vem logo depois do verbo e deveria estar dentro do SV.`);
+    const sig=sv.c.filter(n=>VERBOS.includes(n.r)),vl=sv.c.filter(n=>n.r==='VL'),tem=r=>[...sv.c,...o.c].some(n=>n.r===r);
+    const pred=sv.c.filter(n=>(n.r==='E M Adj'&&(n.nuc||n.c.some(x=>x.k==='nuc')))||n.r==='SN');
+    const p=String(a.predicado||'');
+    if(/verbo-nominal/i.test(p)){if(!sig.length||!pred.length)av.push('O predicado verbo-nominal precisa de dois núcleos: um verbal e um nominal.')}
+    else if(/verbal/i.test(p)){if(!sig.length)av.push('O predicado verbal veio sem verbo significativo como núcleo.');if(vl.length)av.push(`«${vl[0].t}» é verbo de ligação, mas o predicado foi indicado como verbal.`);if(pred.length)av.push(`«${pred[0].t}» é núcleo predicativo, mas o predicado foi indicado como verbal.`)}
+    else if(/nominal/i.test(p)){if(!vl.length)av.push('O predicado nominal veio sem verbo de ligação.');if(sig.length)av.push(`«${sig[0].t}» foi marcado como núcleo verbal, mas o predicado é nominal.`);if(!tem('SN2'))av.push('O predicado nominal veio sem o SN2 predicativo.')}
+    else av.push('A análise não indicou o tipo de predicado.');
+    for(const v of sig){
+      if(['VTD','VTI','VTDI'].includes(v.r)&&!tem('SN2'))av.push(`«${v.t}» foi classificado como ${v.r}, mas não há SN2.`);
+      if(v.r==='VTDI'&&!tem('SN3'))av.push(`«${v.t}» foi classificado como VTDI, mas não há SN3.`);
+      if(v.r==='VI'&&tem('SN2'))av.push(`«${v.t}» foi classificado como VI, mas há um SN2.`);
+    }
+  }
+  return av;
+}
+
+// O que o quadro e os detalhes dizem sobre a relação de um elemento.
+function relacao(n,pai,porId){
+  const noSN=pai&&ehSN(pai.r)?` do ${pai.r}`:'';
+  if(n.r==='Núcleo')return'Núcleo'+noSN;
+  if(VERBOS.includes(n.r))return`${n.r}; núcleo do SV`;
+  if(n.r==='VL'||n.r==='Aux')return`${n.r}; SV Base`;
+  if(n.r==='E M Adj'&&n.nuc)return`E M Adj (núcleo${noSN||(pai&&pai.r==='SV'?' do SV':'')})`;
+  const alvo=n.alvo&&porId.get(n.alvo);
+  if((n.r==='E M Adj'||n.r==='E M Adv')&&alvo)return`${n.r} de «${alvo.t}»`;
+  return n.r;
+}
+// Quadro morfossintático: sai da própria árvore, então não há como divergir dela.
+function quadro(a){
+  const L=[],porId=new Map();
+  if(!a.arvore)return L;
+  percorre(a.arvore,n=>porId.set(n.id,n));
+  if(a.sujeito)L.push([`[${a.sujeito}]`,'Não expresso; recuperado pela flexão do verbo ou pelo contexto','SN1 não expresso',SUJEITOS.subentendido]);
+  else if(a.tipo_sujeito==='indeterminado'||a.tipo_sujeito==='sem sujeito')L.push(['—','—','Sem SN1',SUJEITOS[a.tipo_sujeito]]);
+  const rec=(n,pai)=>{
+    if(n.k!=='O'){
+      const so=n.c.length===1&&!n.c[0].c.length&&ehSN(n.r)?n.c[0]:null;
+      // SN de um elemento só ocupa uma linha: «Eu» é SN1 e núcleo.
+      if(so){L.push([n.t,so.cl||n.cl,`${n.r}; ${relacao(so,null,porId).replace(/^N/,'n')}`,n.fn||so.fn]);return}
+      L.push([n.t,n.cl,relacao(n,pai,porId),n.fn]);
+    }
+    n.c.forEach(x=>rec(x,n));
+  };
+  rec(a.arvore,null);
+  return L;
+}
+/* núcleo:fim */
+
+// Exemplos no mesmo formato da resposta do modelo, em linhas [id, pai, rótulo, trecho, classe, função, {nuc, alvo}].
+// Foram refeitos pela v1.5, então todos aguardam a aprovação da especialista.
+const ex=(frase,meta,linhas)=>({frase,status:'candidato',...meta,nos:linhas.map(([id,pai,r,t,cl,fn,x])=>({id,pai,r,t,cl,fn,...x}))});
+const VERBAL='Predicado verbal',GN='Grupo nominal',GV='Grupo predicativo com verbo significativo',GL='Grupo predicativo com verbo de ligação',ART='Artigo definido',SUB='Substantivo comum',VS='Verbo significativo',AA='Adjunto adnominal',NS='Núcleo do sujeito',NV='Núcleo do predicado verbal';
+const EX=[
+ ex('As crianças estão muito felizes.',{predicado:'Predicado nominal',tipo_sujeito:'simples'},[
+  ['o',null,'Oração','As crianças estão muito felizes'],
+  ['s','o','SN1','As crianças',GN,'Sujeito simples'],['1','s','Det','As',ART,AA],['2','s','Núcleo','crianças',SUB,NS],
+  ['v','o','SV','estão muito felizes',GL,'Predicado nominal'],['3','v','VL','estão','Verbo de ligação','Ligação do sujeito ao predicativo'],
+  ['c','v','SN2','muito felizes','Grupo de núcleo adjetivo','Predicativo do sujeito'],['4','c','E M Adv','muito','Advérbio de intensidade','Adjunto adverbial de intensidade',{alvo:'5'}],['5','c','E M Adj','felizes','Adjetivo','Predicativo do sujeito (núcleo do grupo)',{nuc:true,alvo:'s'}]]),
+ ex('Eu entreguei dois presentes lindos à minha amiga ontem.',{predicado:VERBAL,tipo_sujeito:'simples'},[
+  ['o',null,'Oração','Eu entreguei dois presentes lindos à minha amiga ontem'],
+  ['s','o','SN1','Eu','Pronome pessoal substantivo','Sujeito simples'],['1','s','Núcleo','Eu','Pronome pessoal substantivo',NS],
+  ['v','o','SV','entreguei dois presentes lindos à minha amiga ontem',GV,VERBAL],['2','v','VTDI','entreguei',VS,NV],
+  ['c','v','SN2','dois presentes lindos',GN,'Objeto direto'],['3','c','Det','dois','Numeral cardinal adjetivo',AA],['4','c','Núcleo','presentes',SUB,'Núcleo do objeto direto'],['5','c','E M Adj','lindos','Adjetivo',AA,{alvo:'4'}],
+  ['d','v','SN3','à minha amiga','Grupo introduzido por preposição','Objeto indireto'],['6','d','Rel + Det','à','Preposição «a» + artigo definido «a»','Ligação exigida pela regência; artigo determinante de «amiga»'],['7','d','Det','minha','Pronome possessivo adjetivo',AA],['8','d','Núcleo','amiga',SUB,'Núcleo do objeto indireto'],
+  ['9','v','E M Adv','ontem','Advérbio de tempo','Adjunto adverbial de tempo',{alvo:'2'}]]),
+ ex('João deu um presente à amiga.',{predicado:VERBAL,tipo_sujeito:'simples'},[
+  ['o',null,'Oração','João deu um presente à amiga'],
+  ['s','o','SN1','João','Substantivo próprio','Sujeito simples'],['1','s','Núcleo','João','Substantivo próprio',NS],
+  ['v','o','SV','deu um presente à amiga',GV,VERBAL],['2','v','VTDI','deu',VS,NV],
+  ['c','v','SN2','um presente',GN,'Objeto direto'],['3','c','Det','um','Artigo indefinido',AA],['4','c','Núcleo','presente',SUB,'Núcleo do objeto direto'],
+  ['d','v','SN3','à amiga','Grupo introduzido por preposição','Objeto indireto'],['5','d','Rel + Det','à','Preposição «a» + artigo definido «a»','Ligação exigida pela regência; artigo determinante de «amiga»'],['6','d','Núcleo','amiga',SUB,'Núcleo do objeto indireto']]),
+ ex('A aula ficou muito clara.',{predicado:'Predicado nominal',tipo_sujeito:'simples'},[
+  ['o',null,'Oração','A aula ficou muito clara'],
+  ['s','o','SN1','A aula',GN,'Sujeito simples'],['1','s','Det','A',ART,AA],['2','s','Núcleo','aula',SUB,NS],
+  ['v','o','SV','ficou muito clara',GL,'Predicado nominal'],['3','v','VL','ficou','Verbo de ligação','Ligação do sujeito ao predicativo'],
+  ['c','v','SN2','muito clara','Grupo de núcleo adjetivo','Predicativo do sujeito'],['4','c','E M Adv','muito','Advérbio de intensidade','Adjunto adverbial de intensidade',{alvo:'5'}],['5','c','E M Adj','clara','Adjetivo','Predicativo do sujeito (núcleo do grupo)',{nuc:true,alvo:'s'}]]),
+ ex('O juiz declarou o réu culpado.',{predicado:'Predicado verbo-nominal',tipo_sujeito:'simples'},[
+  ['o',null,'Oração','O juiz declarou o réu culpado'],
+  ['s','o','SN1','O juiz',GN,'Sujeito simples'],['1','s','Det','O',ART,AA],['2','s','Núcleo','juiz',SUB,NS],
+  ['v','o','SV','declarou o réu culpado',GV,'Predicado verbo-nominal'],['3','v','VTD','declarou',VS,'Núcleo verbal do predicado'],
+  ['c','v','SN2','o réu',GN,'Objeto direto'],['4','c','Det','o',ART,AA],['5','c','Núcleo','réu',SUB,'Núcleo do objeto direto'],
+  ['6','v','E M Adj','culpado','Adjetivo','Predicativo do objeto (núcleo nominal do predicado)',{nuc:true,alvo:'c'}]]),
+ ex('A professora de Português revisou o texto ontem.',{predicado:VERBAL,tipo_sujeito:'simples'},[
+  ['o',null,'Oração','A professora de Português revisou o texto ontem'],
+  ['s','o','SN1','A professora de Português',GN,'Sujeito simples'],['1','s','Det','A',ART,AA],['2','s','Núcleo','professora',SUB,NS],['3','s','E M Adj','de Português','Locução: preposição «de» + substantivo «Português»',AA,{alvo:'2'}],
+  ['v','o','SV','revisou o texto ontem',GV,VERBAL],['4','v','VTD','revisou',VS,NV],
+  ['c','v','SN2','o texto',GN,'Objeto direto'],['5','c','Det','o',ART,AA],['6','c','Núcleo','texto',SUB,'Núcleo do objeto direto'],
+  ['7','v','E M Adv','ontem','Advérbio de tempo','Adjunto adverbial de tempo',{alvo:'4'}]]),
+ ex('Pedro e Maria chegaram.',{predicado:VERBAL,tipo_sujeito:'composto'},[
+  ['o',null,'Oração','Pedro e Maria chegaram'],
+  ['s','o','SN1','Pedro e Maria','Grupo nominal coordenado','Sujeito composto'],['1','s','Núcleo','Pedro','Substantivo próprio',NS],['2','s','Rel','e','Conjunção coordenativa aditiva','Ligação entre os núcleos do sujeito'],['3','s','Núcleo','Maria','Substantivo próprio',NS],
+  ['v','o','SV','chegaram',GV,VERBAL],['4','v','VI','chegaram',VS,NV]]),
+ ex('Chegamos cedo.',{predicado:VERBAL,tipo_sujeito:'subentendido',sujeito:'nós'},[
+  ['o',null,'Oração','Chegamos cedo'],
+  ['v','o','SV','Chegamos cedo',GV,VERBAL],['1','v','VI','Chegamos',VS,NV],['2','v','E M Adv','cedo','Advérbio de tempo','Adjunto adverbial de tempo',{alvo:'1'}]]),
+ ex('Oba! As férias começaram.',{predicado:VERBAL,tipo_sujeito:'simples'},[
+  ['p',null,'Período','Oba! As férias começaram'],
+  ['e','p','EI','Oba!','Interjeição','Sem função sintática; expressão de alegria'],
+  ['o','p','Oração','As férias começaram'],
+  ['s','o','SN1','As férias',GN,'Sujeito simples'],['1','s','Det','As',ART,AA],['2','s','Núcleo','férias',SUB,NS],
+  ['v','o','SV','começaram',GV,VERBAL],['3','v','VI','começaram',VS,NV]]),
+ ex('Tenho certeza de que ele virá.',{predicado:VERBAL,tipo_sujeito:'subentendido',sujeito:'eu',
+  notas:['Período composto por subordinação: está na v1.5, mas ainda fora do escopo do analisador, que recusa frases assim quando digitadas.']},[
+  ['o',null,'Oração','Tenho certeza de que ele virá'],
+  ['v','o','SV','Tenho certeza de que ele virá',GV,VERBAL],['1','v','VTD','Tenho',VS,NV],
+  ['c','v','SN2','certeza de que ele virá',GN,'Objeto direto'],['2','c','Núcleo','certeza',SUB,'Núcleo do objeto direto'],
+  ['d','c','SN3','de que ele virá','Oração subordinada substantiva introduzida por preposição','Complemento nominal de «certeza»'],['3','d','Rel','de','Preposição','Ligação exigida pela regência de «certeza»'],['4','d','Rel','que','Conjunção integrante','Introduz a oração encaixada'],
+  ['o2','d','Oração','ele virá'],['s','o2','SN1','ele','Pronome pessoal substantivo','Sujeito simples'],['5','s','Núcleo','ele','Pronome pessoal substantivo',NS],
+  ['w','o2','SV','virá',GV,VERBAL],['6','w','VI','virá',VS,NV]])
+];
+/* exemplos:fim */
+
+const STATUS={candidato:['Exemplo candidato, aguarda aprovação','b-rev'],candidata:['Análise Candidata · aguarda revisão','b-rev'],inconclusiva:['Análise Inconclusiva','inc']};
+
+// Nas caixas entram só o rótulo e a palavra. Classe, relação e função ficam no quadro e nos detalhes (INFO).
+let INFO=new Map();
+const escopo=(n,e)=>['SN','SV','EI'].includes(n.k)?n.k:e;
+const contagem=n=>n.k==='SN'||n.k==='SV'?`${n.k} - ${n.c.length}`:'';
+const composto=(n,a)=>n.r==='SN1'&&a.tipo_sujeito==='composto'?' suj-comp':'';
+const folha=(n,e)=>{const nuc=n.k==='nuc';return`<div class="leaf ${nuc?'nuc':''} in-${escopo(n,e)}" data-i="${esc(n.id)}" tabindex="0" role="button"><span class="l"><b>${esc(n.r)}</b>${nuc&&n.r!=='Núcleo'?'<span class="sr">, núcleo</span>':''}</span><span class="w">${esc(n.t)}</span></div>`};
+
+function node(n,e,a){
+  if(!n.c.length)return folha(n,e);
+  const s=escopo(n,e),ct=contagem(n);
+  return `<details class="blk k-${n.k} in-${s}${composto(n,a)}" open><summary data-i="${esc(n.id)}"><b>${esc(n.r)}</b>${ct?` <span>${ct}</span>`:''} <span class="q">«${esc(n.t)}»</span></summary><div class="kids">${n.ghost||''}${n.c.map(c=>node(c,s,a)).join('')}</div></details>`;
 }
 
 // Mesma árvore desenhada como diagrama: rótulo em cima, ramos ligados por linhas, palavras embaixo.
-function dnode(n,scope,d=0){
-  const kids=n.c||[];
-  const leaf=n.k==='nuc'||n.k==='base'||(n.k!=='O'&&!kids.length);
-  if(leaf){
-    const nuc=n.k==='nuc'||(n.k!=='base'&&/núcleo/i.test(n.r||''));
-    const sc=n.k==='SN'||n.k==='SV'?n.k:scope;
-    return `<li style="--d:${d}"><div class="leaf ${nuc?'nuc':''} in-${sc}"><span class="l"><b>${esc(n.r)}</b></span><span class="w">${esc(n.t)}</span>${n.f?`<span class="l">${esc(n.f)}</span>`:''}</div></li>`;
-  }
-  const s=n.k==='SN'||n.k==='SV'?n.k:scope;
-  const count=(n.k==='SN'||n.k==='SV')?`<span class="cnt">${n.k} - ${kids.length}</span>`:'';
-  return `<li style="--d:${d}"><button type="button" class="dn k-${esc(n.k)} in-${s}" aria-expanded="true" title="«${esc(n.t)}» · clique para recolher ou expandir"><b>${esc(n.r)}</b>${count}${n.f?`<span class="fn">${esc(n.f)}</span>`:''}</button><span class="q">«${esc(n.t)}»</span><ul>${n.ghost?`<li style="--d:${d+1}">${n.ghost}</li>`:''}${kids.map(c=>dnode(c,s,d+1)).join('')}</ul></li>`;
+function dnode(n,e,a,d=0){
+  if(!n.c.length)return `<li class="fo" style="--d:${d}"><span class="haste" aria-hidden="true"></span>${folha(n,e)}</li>`;
+  const s=escopo(n,e),ct=contagem(n);
+  return `<li style="--d:${d}"><button type="button" class="dn k-${n.k} in-${s}${composto(n,a)}" aria-expanded="true" data-i="${esc(n.id)}"><b>${esc(n.r)}</b>${ct?`<span class="cnt">${ct}</span>`:''}</button><span class="q">«${esc(n.t)}»</span><ul>${n.ghost?`<li class="fo" style="--d:${d+1}"><span class="haste" aria-hidden="true"></span>${n.ghost}</li>`:''}${n.c.map(c=>dnode(c,s,a,d+1)).join('')}</ul></li>`;
 }
+
+// Marcador do sujeito que não está escrito na frase. Não conta como elemento.
+function sujeitoOculto(a){
+  if(a.sujeito)return`<div class="ghost-subj" data-i="_suj" tabindex="0" role="button"><b>SN1</b> [${esc(a.sujeito)}]</div>`;
+  if(a.tipo_sujeito==='indeterminado')return'<div class="ghost-subj ind" data-i="_suj" tabindex="0" role="button"><b>SN1</b> [ ? ]</div>';
+  return'';
+}
+function preparar(a){
+  INFO=new Map();
+  if(!a.arvore)return;
+  const porId=new Map();percorre(a.arvore,n=>porId.set(n.id,n));
+  percorre(a.arvore,(n,pai)=>INFO.set(n.id,n.k==='O'?{t:n.t,linhas:[['Relação',n.r]]}:{t:n.t,linhas:[['Classe ou formação',n.cl],['Relação',relacao(n,pai,porId)],['Função',n.fn]]}));
+  const s=sujeitoOculto(a);
+  if(!s)return;
+  INFO.set('_suj',{t:a.sujeito?`[${a.sujeito}]`:'[ ? ]',linhas:[['Relação','SN1 não expresso'],['Função',SUJEITOS[a.tipo_sujeito]||SUJEITOS.subentendido]]});
+  const o=a.arvore.r==='Oração'?a.arvore:a.arvore.c.find(n=>n.r==='Oração');if(o)o.ghost=s;
+}
+
+// Detalhes de um elemento: aparecem com o mouse, com o foco do teclado e com o toque. Esc fecha.
+const tip=document.createElement('div');tip.id='tip';tip.className='tip';tip.setAttribute('role','tooltip');tip.hidden=true;document.body.append(tip);
+let tipEl=null;
+function mostraTip(el){
+  const i=INFO.get(el.dataset.i);if(!i)return;
+  if(tipEl&&tipEl!==el)tipEl.removeAttribute('aria-describedby');
+  tip.innerHTML=`<b class="w">${esc(i.t)}</b><dl>${i.linhas.filter(l=>l[1]).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  tip.hidden=false;tipEl=el;el.setAttribute('aria-describedby','tip');
+  const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
+  tip.style.top=(r.bottom+8+h<=innerHeight||r.top-8-h<0?r.bottom+8:r.top-8-h)+'px';
+}
+function fechaTip(){if(tipEl)tipEl.removeAttribute('aria-describedby');tipEl=null;tip.hidden=true}
+const alvoTip=e=>e.target instanceof Element?e.target.closest('.fig [data-i]'):null;
+document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const el=alvoTip(e);if(el)mostraTip(el);else if(tipEl&&tipEl!==document.activeElement)fechaTip()});
+document.addEventListener('focusin',e=>{const el=alvoTip(e);if(el)mostraTip(el);else fechaTip()});
+document.addEventListener('click',e=>{const el=alvoTip(e);if(el)mostraTip(el);else fechaTip()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fechaTip();
+  if((e.key==='Enter'||e.key===' ')&&e.target instanceof Element&&e.target.matches('.leaf,.ghost-subj')){e.preventDefault();mostraTip(e.target)}});
+addEventListener('scroll',()=>{if(tipEl)fechaTip()},{passive:true,capture:true});
 
 // Vista escolhida (diagrama é o padrão), guardada no navegador.
 function setVista(v,salvar){
@@ -276,23 +602,59 @@ function setVista(v,salvar){
   if(salvar){try{v==='diagrama'?localStorage.removeItem('vista'):localStorage.setItem('vista',v)}catch(e){}}
 }
 try{if(localStorage.getItem('vista')==='blocos')document.documentElement.dataset.vista='blocos'}catch(e){}
+// Classificação das palavras no diagrama (núcleo, Det, VT direto…): mostrada por padrão; ocultá-la deixa só a frase na base.
+function setClassif(on,animar){
+  const R=document.documentElement;
+  // Durante a transição o rótulo não quebra linha, senão a caixa estreita fica alta e depois encolhe num salto.
+  if(animar){R.dataset.classifMov='';clearTimeout(setClassif.t);setClassif.t=setTimeout(()=>delete R.dataset.classifMov,450)}
+  if(on)delete R.dataset.classif;else R.dataset.classif='oculta';
+  document.querySelectorAll('.classif').forEach(b=>b.setAttribute('aria-checked',on));
+}
+// A escolha vale só enquanto a página está aberta: toda visita começa mostrando a classificação.
+try{localStorage.removeItem('classif')}catch(e){}
 document.addEventListener('click',e=>{
   const b=e.target.closest('.vista button');if(b){setVista(b.dataset.v,true);return}
+  const c=e.target.closest('.classif');if(c){setClassif(c.getAttribute('aria-checked')!=='true',true);return}
   const d=e.target.closest('.dg .dn');if(d)d.setAttribute('aria-expanded',d.getAttribute('aria-expanded')==='false'?'true':'false');
 });
-const VISTA=`<div class="vista" role="group" aria-label="Visualização"><button type="button" data-v="diagrama"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>Diagrama</button><button type="button" data-v="blocos"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><rect x="5" y="9" width="6" height="9" rx="1"/><rect x="13" y="9" width="6" height="9" rx="1"/></svg>Blocos</button></div>`;
+const VISTA=`<div class="vista" role="group" aria-label="Visualização"><button type="button" data-v="diagrama"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/></svg>Diagrama</button><button type="button" data-v="blocos"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2"/><rect x="5" y="9" width="6" height="9" rx="1"/><rect x="13" y="9" width="6" height="9" rx="1"/></svg>Blocos</button></div><button type="button" class="classif" role="switch" aria-checked="true"><span class="trk" aria-hidden="true"></span>Mostrar classificação</button><button type="button" class="fit" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Ajustar à largura</span></button>`;
+
+// Árvore mais larga que a tela: sombra nas bordas, dica de rolagem, botão de ajuste e rolagem inicial centrada na Oração.
+function bordas(fig){const dg=fig.querySelector('.dg');const m=dg.scrollWidth-dg.clientWidth;
+  fig.toggleAttribute('data-esq',dg.scrollLeft>2);fig.toggleAttribute('data-dir',dg.scrollLeft<m-2)}
+function medir(fig,centrar){
+  const dg=fig.querySelector('.dg'),ul=dg.firstElementChild,fit=out.querySelector('.fit'),dica=fig.querySelector('.dica');if(!ul)return;
+  const ajust=fig.classList.contains('ajust');
+  if(!ajust){const larga=ul.scrollWidth>dg.clientWidth+1;if(fit)fit.hidden=!larga;dica.hidden=!larga;
+    if(larga&&centrar)dg.scrollLeft=(dg.scrollWidth-dg.clientWidth)/2}
+  else{fig.style.removeProperty('--z');const z=Math.min(1,(dg.clientWidth-4)/ul.getBoundingClientRect().width*.97);fig.style.setProperty('--z',z.toFixed(3));dica.hidden=true}
+  bordas(fig);
+}
+function prepFig(){
+  const fig=out.querySelector('.fig');if(!fig)return;const dg=fig.querySelector('.dg');
+  dg.addEventListener('scroll',()=>bordas(fig),{passive:true});
+  // Mede depois que as fontes chegam, pois a largura muda com elas.
+  requestAnimationFrame(()=>medir(fig,true));document.fonts&&document.fonts.ready.then(()=>out.contains(fig)&&medir(fig,true));
+}
+addEventListener('resize',()=>{const f=out.querySelector('.fig');if(f)medir(f,false)});
+document.addEventListener('click',e=>{const b=e.target.closest('.fit');if(!b)return;const fig=out.querySelector('.fig'),on=b.getAttribute('aria-pressed')!=='true';
+  b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Tamanho real':'Ajustar à largura';fig.classList.toggle('ajust',on);medir(fig,!on)});
+// O ramo recolhido ou a classificação oculta mudam a largura da árvore.
+document.addEventListener('click',e=>{const t=e.target.closest('.dg .dn,.classif,.vista button');if(t){const f=out.querySelector('.fig');if(f)setTimeout(()=>medir(f,t.matches('.vista button')),t.matches('.vista button')?0:460)}});
 
 function render(a,raw){
   const st=STATUS[a.status]||STATUS.candidata;
-  const root=a.arvore?{...a.arvore}:null;
-  if(root&&a.sujeito) root.ghost=`<div class="ghost-subj">[${esc(a.sujeito)}] sujeito subentendido</div>`;
+  const root=a.arvore||null;fechaTip();preparar(a);
   const warn=(a._avisos||[]).length?`<div class="note"><b>O que não confere com as Regras:</b><ul class="avisos">${a._avisos.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:'';
-  const notas=(a.notas||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('');
-  const alt=(a.leituras||[]).length?`<p class="note"><b>Outras leituras sustentadas pelo texto:</b> ${a.leituras.map(esc).join(' · ')}</p>`:'';
-  const morf=(a.morfologia||[]).length?`<h2 style="margin-top:26px;font-size:22px">Quadro morfológico</h2><table class="stack"><thead><tr><th>Trecho</th><th>Classe ou formação</th><th>Relação mostrada na árvore</th></tr></thead><tbody>${a.morfologia.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
+  const notas=(a.notas||[]).map(w=>`<p class="note info">${esc(w)}</p>`).join('');
+  const alt=(a.leituras||[]).length?`<p class="note info"><b>Outras leituras sustentadas pelo texto:</b> ${a.leituras.map(esc).join(' · ')}</p>`:'';
+  const linhas=quadro(a);
+  const morf=linhas.length?`<h2 style="margin-top:26px;font-size:22px">Quadro morfossintático</h2><table class="stack"><thead><tr><th>Trecho</th><th>Classe ou formação</th><th>Relação mostrada na árvore</th><th>Função</th></tr></thead><tbody>${linhas.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
   const js=raw?`<div class="row"><button class="ghost" data-copy type="button">Copiar Anotação (JSON)</button><span class="small cpm" aria-live="polite"></span></div><details class="anot"><summary class="small">Ver Anotação Estruturada</summary><div class="code"><button class="ghost cpy" data-copy type="button" aria-label="Copiar a Anotação Estruturada"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copiar</span></button><pre>${esc(JSON.stringify(raw,null,2))}</pre></div></details>`:'';
-  out.innerHTML=`<p class="frase">${esc(a.frase)}</p><div class="meta"><span class="badge ${st[1]}">${esc(st[0])}</span>${a.predicado?`<span>${esc(a.predicado)}</span>`:''}</div>${a.motivo?`<p class="note">${esc(a.motivo)}</p>`:''}${warn}${notas}${alt}${root?`${VISTA}<div class="dg entra" aria-label="Diagrama em árvore"><ul>${dnode(root,'SN')}</ul></div><div class="tree entra">${node(root,'SN')}</div>`:''}${morf}${js}`;
+  out.innerHTML=`<p class="frase">${esc(a.frase)}</p><div class="meta"><span class="badge ${st[1]}">${esc(st[0])}</span>${a.predicado?`<span class="pred">${esc(a.predicado)}</span>`:''}${root&&SUJEITOS[a.tipo_sujeito]?`<span class="pred">${SUJEITOS[a.tipo_sujeito]}</span>`:''}</div>${a.motivo?`<p class="note">${esc(a.motivo)}</p>`:''}${warn}${notas}${alt}${root?`<div class="ferr">${VISTA}</div><figure class="fig" style="margin:0"><div class="dg entra" role="group" aria-label="Diagrama em árvore" tabindex="0"><ul>${dnode(root,'SV',a)}</ul></div><div class="tree entra">${node(root,'SV',a)}</div><p class="small dica" hidden>Deslize para os lados para ver a árvore inteira.</p></figure>`:''}${morf}${js}`;
   setVista(document.documentElement.dataset.vista||'diagrama');
+  setClassif(document.documentElement.dataset.classif!=='oculta');
+  prepFig();
   out.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
     const m=out.querySelector('.cpm'),lab=b.querySelector('span');
     try{await navigator.clipboard.writeText(JSON.stringify(raw,null,2));m.textContent='Copiado.';if(lab){lab.textContent='Copiado';setTimeout(()=>lab.textContent='Copiar',1800)}}
@@ -300,71 +662,17 @@ function render(a,raw){
 }
 
 const chips=document.getElementById('chips'),out=document.getElementById('out'),q=document.getElementById('q'),go=document.getElementById('go'),cap=document.getElementById('cap');
-chips.innerHTML=EX.map((e,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(e.frase)}</button>`).join('');
-function pick(i){[...chips.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));render(EX[i]);}
-// Escolher uma análise-modelo durante a espera cancela a análise em andamento.
-chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(ctl){ctl.abort();ctl=null;pararEspera();go.disabled=false}pick(+b.dataset.i)});
+// Menu de exemplos. A opção vazia aparece quando a frase na tela foi digitada.
+chips.innerHTML=`<option value="" disabled hidden>Escolha um exemplo</option>${EX.map((e,i)=>`<option value="${i}">${esc(e.frase)}</option>`).join('')}`;
+function pick(i){chips.value=String(i);render({...EX[i],arvore:montar(EX[i],EX[i].frase).arvore});}
+// Escolher um exemplo durante a espera cancela a análise em andamento.
+chips.addEventListener('change',()=>{if(chips.value==='')return;if(ctl){ctl.abort();ctl=null;pararEspera();go.disabled=false}pick(+chips.value)});
 pick(0);
 
 
-const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
-// Monta a árvore a partir da lista plana "nos" (id + pai) devolvida pelo modelo.
-function montar(a){
-  const er=[];
-  if(!a||typeof a!=='object')return{arvore:null,erros:er};
-  if(a.arvore&&!a.nos)return{arvore:a.arvore,erros:er};
-  const nos=Array.isArray(a.nos)?a.nos:[],M=new Map();
-  for(const n of nos){
-    if(!n||typeof n!=='object'||n.id==null){er.push('Um elemento da árvore veio sem identificação e ficou de fora do desenho.');continue}
-    const id=String(n.id);
-    if(M.has(id))er.push(`Dois elementos da árvore vieram com a mesma identificação (um deles é «${n.t||n.r||''}»), então o desenho pode estar trocado.`);
-    M.set(id,{k:n.k,r:n.r,t:n.t,f:n.f,c:[],_id:id,_pai:n.pai==null?null:String(n.pai)});
-  }
-  let soltos=0;const raizes=[...M.values()].filter(n=>n._pai===null);
-  if(a.status!=='inconclusiva'&&raizes.length!==1)er.push(raizes.length?`A análise deveria partir de uma única Oração, mas veio dividida em ${raizes.length} partes soltas.`:'A análise não indicou qual é a Oração principal.');
-  // O modelo às vezes usa o rótulo como tipo ("k":"Det", "k":"VL"). Elemento sem filhos e de tipo
-  // desconhecido vira elemento simples; o rótulo ("r") fica como veio.
-  const TIPOS=['O','SN','SV','G','nuc','base'],temFilho=new Set([...M.values()].map(n=>n._pai));
-  for(const n of M.values())if(!TIPOS.includes(n.k)&&!temFilho.has(n._id)){if(!n.r)n.r=n.k;n.k=/^n[úu]cleo$/i.test(n.k||'')?'nuc':'base'}
-  for(const n of M.values()){if(n._pai===null)continue;const p=M.get(n._pai);if(!p){er.push(`«${n.t||n.r||'Um elemento'}»${n.r&&n.t?` (${n.r})`:''} não foi ligado a nenhum bloco da frase.`);soltos++}else p.c.push(n)}
-  const raiz=raizes[0]||null,seen=new Set();
-  const go=n=>{if(seen.has(n._id))return;seen.add(n._id);n.c.forEach(go)};if(raiz)go(raiz);
-  if(raiz&&seen.size-soltos<M.size-soltos&&!soltos)er.push('Parte da árvore ficou sem ligação com a Oração principal.');
-  return{arvore:raiz,erros:er};
-}
-
-function validate(a,frase){
-  const av=[],F=norm(frase),K=['O','SN','SV','G','nuc','base'];
-  if(!a||typeof a!=='object')return['A resposta não é um objeto JSON.'];
-  if(a.status!=='inconclusiva'){
-    if(!a.arvore||a.arvore.k!=='O')av.push('A árvore não começa por uma Oração.');
-    const walk=n=>{if(!n||typeof n!=='object')return;if(!K.includes(n.k))av.push(`«${n.t||n.r||''}» veio com um tipo de elemento que a página não reconhece.`);
-      if(n.t&&!F.includes(norm(n.t)))av.push(`«${n.t}» não aparece na frase digitada.`);(n.c||[]).forEach(walk)};
-    walk(a.arvore);
-    // Rótulos e grupos conforme as Regras V4.
-    const regra=(n,pai)=>{if(!n||typeof n!=='object')return;const kids=n.c||[];
-      if(n.k==='SN'&&!/^SN\d+$/.test(n.r||''))av.push(`«${n.t||''}» foi marcado como SN sem número. Pelas Regras, os blocos nominais são SN1, SN2 ou SN3, e Det, núcleo e modificadores ficam direto dentro deles.`);
-      if(n.k==='SV'&&n.r!=='SV')av.push(`O predicado veio com o rótulo «${n.r||''}» em vez de SV.`);
-      if(n.k==='G'&&!n.t)av.push(`Um agrupamento${n.r&&n.r!=='G'?` («${n.r}»)`:''} veio sem dizer qual parte da frase ele cobre.`);
-      if(n.k==='G'&&kids.length===1)av.push(`«${kids[0].t||kids[0].r||''}» foi colocado sozinho dentro de um agrupamento; deveria aparecer como elemento simples.`);
-      if(pai&&pai.t&&n.t&&!norm(pai.t).includes(norm(n.t)))av.push(`«${n.t}» foi colocado dentro de «${pai.t}», mas não faz parte desse trecho da frase.`);
-      kids.forEach(c=>regra(c,n))};
-    regra(a.arvore,null);
-    // Sujeito subentendido só quando a oração principal não tem sujeito expresso.
-    const topo=(a.arvore&&a.arvore.c)||[];
-    if(a.sujeito&&topo.some(n=>n&&(n.r==='SN1'||/sujeito/i.test(n.f||''))))
-      av.push(`O modelo indicou sujeito subentendido («${a.sujeito}»), mas o sujeito está escrito na frase.`);
-    // O quadro morfológico usa os mesmos trechos da árvore.
-    const T=new Set();const col=n=>{if(!n||typeof n!=='object')return;if(n.t)T.add(norm(n.t));(n.c||[]).forEach(col)};col(a.arvore);
-    (a.morfologia||[]).forEach(r=>{
-      if(!Array.isArray(r)||r.length!==3){av.push('Uma linha do quadro morfológico veio incompleta.');return}
-      const t0=norm(String(r[0]).split(/,\s*em\s*«/)[0].replace(/[«»]/g,''));
-      if(!T.has(t0))av.push(`O quadro morfológico comenta «${r[0]}», que não aparece como elemento na árvore.`);
-      for(const m of String(r[2]).matchAll(/«([^»]+)»/g))if(!T.has(norm(m[1])))av.push(`O quadro morfológico cita «${m[1]}», que não aparece como elemento na árvore.`);
-    });
-  }
-  return av;
-}
+// Contador de caracteres: aparece perto do limite de 300 do analisador.
+const qc=document.getElementById('qc');
+q.addEventListener('input',()=>{const n=q.value.length;qc.textContent=n>=240?`${n}/300 caracteres`:'';qc.classList.toggle('lim',n>=300)});
 
 // Endereço do Worker: preencher depois do deploy.
 const BASE='https://analisador-sintagmatico.vitoriapena.workers.dev',API=BASE+'/analisar',API_AVALIAR=BASE+'/avaliar';
@@ -381,7 +689,7 @@ try{codigo=sessionStorage.getItem('codigo')||''}catch(e){}
 cap.textContent='As frases digitadas são analisadas pelo Sabiazinho 4 (Maritaca) e conferidas pela página antes de aparecer.';
 function showApp(){
   gate.hidden=true;
-  acesso.innerHTML=codigo?'<span>Acesso liberado</span><button class="linkbtn" type="button" data-a="sair">Sair</button>':'<span>Modo só leitura: frases novas pedem código.</span><button class="linkbtn" type="button" data-a="entrar">Entrar com código</button>';
+  acesso.innerHTML=codigo?'<span class="st on">Acesso liberado</span><button class="linkbtn" type="button" data-a="sair">Sair</button>':'<span class="st"><span>Só leitura<span class="longo">: frases novas pedem código</span></span></span><button class="linkbtn" type="button" data-a="entrar">Entrar<span class="longo"> com código</span></button>';
 }
 function showGate(msg){gate.hidden=false;gerr.textContent=msg||'';gcode.value='';setTimeout(()=>gcode.focus(),0)}
 acesso.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -403,7 +711,7 @@ if(codigo)showApp();else showGate();
 // Painel de avaliação da Especialista Linguística. Salvar não chama o modelo.
 const DEC={candidata:[['aprovada','Aprovar','A análise está correta como veio.'],['corrigida','Corrigir','Há erros que eu sei corrigir.'],['rejeitada','Rejeitar','Está errada demais para corrigir.']],
   inconclusiva:[['recusa_correta','Recusa correta','Não dava para analisar com segurança.'],['recusa_indevida','Deveria ter analisado','A frase tinha uma análise clara.']]};
-const CATS=[['sujeito','Sujeito'],['nucleo','Núcleo'],['funcao','Função (OD, OI, E M Adj, E M Adv…)'],['encaixe','Encaixe (bloco no lugar errado)'],['rotulo','Rótulo ou contagem (SN1, SN - Nº…)'],['predicado','Tipo de predicado'],['morfologia','Quadro morfológico'],['recusa','Deveria ter sido recusada'],['outro','Outro']];
+const CATS=[['sujeito','Sujeito'],['nucleo','Núcleo'],['funcao','Função (OD, OI, E M Adj, E M Adv…)'],['encaixe','Encaixe (bloco no lugar errado)'],['rotulo','Rótulo ou contagem (SN1, SN - Nº…)'],['predicado','Tipo de predicado'],['morfologia','Quadro morfossintático'],['recusa','Deveria ter sido recusada'],['outro','Outro']];
 function painel(id,status,avisos){
   const box=document.createElement('section');box.className='rev';
   if(!id){box.innerHTML='<h2>Avaliação da especialista</h2><p class="note">Esta análise não foi registrada, então a avaliação não pode ser salva. Tente analisar a frase de novo.</p>';out.append(box);return}
@@ -412,7 +720,7 @@ function painel(id,status,avisos){
   <div class="dec" role="group" aria-label="Decisão">${decs.map(([v,l,h])=>`<button type="button" class="decb" data-v="${v}" aria-pressed="false"><b>${l}</b><span>${h}</span></button>`).join('')}</div>
   <fieldset class="cats" hidden><legend>Onde está o erro?</legend>${CATS.map(([v,l])=>`<label><input type="checkbox" value="${v}"> ${l}</label>`).join('')}</fieldset>
   <label class="com"><span class="coml">Comentário (opcional)</span><textarea rows="4" maxlength="4000"></textarea></label>
-  <div class="row"><button type="button" class="salvar" disabled>Salvar avaliação</button><span class="small msg" aria-live="polite"></span></div>`;
+  <div class="row"><button type="button" class="salvar pri" disabled>Salvar avaliação</button><span class="small msg" aria-live="polite"></span></div>`;
   out.append(box);
   const q1=c=>box.querySelector(c),ta=q1('textarea'),msg=q1('.msg'),sv=q1('.salvar'),cats=q1('.cats'),coml=q1('.coml');
   let dec='';
@@ -456,7 +764,7 @@ function carregando(frase){
 
 document.getElementById('f').addEventListener('submit',async e=>{
   e.preventDefault();const frase=q.value.trim(),c=codigo;if(!frase)return;
-  [...chips.children].forEach(b=>b.setAttribute('aria-pressed','false'));
+  chips.value='';
   if(!c){showGate('Para analisar uma frase nova, digite o código de acesso.');return}
   if(ctl)ctl.abort();const meu=ctl=new AbortController();
   go.disabled=true;carregando(frase);
@@ -466,7 +774,7 @@ document.getElementById('f').addEventListener('submit',async e=>{
     if(!r.ok)throw{code:d.erro||'http_'+r.status};
     const a=d.anotacao;
     if(!a){const motivo=`O modelo não devolveu uma anotação em JSON válido${d.uso&&d.uso.tentativas>1?', nem na segunda tentativa':''}.`;render({frase,status:'inconclusiva',motivo,_avisos:[]},{bruto:d.bruto,uso:d.uso});painel(d.analise_id,'inconclusiva',[motivo]);return}
-    const {arvore,erros}=montar(a);
+    const {arvore,erros}=montar(a,frase);
     const a2={...a,arvore};
     const av=[...erros,...validate(a2,frase)];
     const view={...a2,frase,_avisos:av};
@@ -476,7 +784,8 @@ document.getElementById('f').addEventListener('submit',async e=>{
   }catch(err){
     if(err&&err.name==='AbortError')return;
     const m=(err&&ERROS[err.code])||'Não foi possível concluir a análise. Verifique a conexão e tente de novo.';
-    out.innerHTML=`<p class="frase">${esc(frase)}</p><p class="note">${esc(m)}</p>`;
+    out.innerHTML=`<p class="frase">${esc(frase)}</p><div class="note" role="alert">${esc(m)}${err&&err.code==='codigo_invalido'?'':'<div class="row"><button type="button" class="ghost" data-retry>Tentar de novo</button></div>'}</div>`;
+    const rb=out.querySelector('[data-retry]');if(rb)rb.onclick=()=>{q.value=frase;document.getElementById('f').requestSubmit()};
     if(err&&err.code==='codigo_invalido'){codigo='';try{sessionStorage.removeItem('codigo')}catch(e){}showGate('O código deixou de valer. Digite o código atual.')}
   }finally{if(ctl===meu){pararEspera();go.disabled=false}}
 });
