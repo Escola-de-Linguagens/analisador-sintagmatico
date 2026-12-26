@@ -386,6 +386,8 @@ function validate(a,frase){
       p==='Período'?n.r!=='Oração':false;
     if(errado)av.push(`${q} (${n.r}) não pode ficar diretamente dentro de ${p}.`);
     if(n.r==='SN'&&(p==='SN2'||p==='SN3')&&pai.c.every(x=>x===n||/^Rel/.test(x.r)))av.push(`${q} (SN) é um agrupamento a mais: os elementos deveriam ficar direto em ${p}.`);
+    // Oração disfarçada de modificador simples: «que li», «de que gosto», «quando cheguei».
+    if(/^E M/.test(n.r)&&!n.c.length&&/^((a|de|em|com|por|para|sobre) )?(que|quem|cuj[oa]s?|onde|quando|porque|embora|enquanto|se) \S/i.test(n.t.trim()))av.push(`${q} é uma oração dentro de outra, e não um modificador simples. Este teste ainda não analisa período composto.`);
     // «Alunos novos» separado de «os»: o núcleo e seus modificadores ficam no mesmo SN.
     if(ehSN(n.r)&&!n.c.some(x=>x.k==='nuc'||x.k==='SN'||x.r==='Oração'))av.push(`${q} (${n.r}) veio sem núcleo.`);
   });
