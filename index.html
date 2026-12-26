@@ -438,6 +438,9 @@ function validate(a,frase){
       if(['VTD','VTI','VTDI'].includes(v.r)&&!tem('SN2'))av.push(`«${v.t}» foi classificado como ${v.r}, mas não há SN2.`);
       if(v.r==='VTDI'&&!tem('SN3'))av.push(`«${v.t}» foi classificado como VTDI, mas não há SN3.`);
       if(v.r==='VI'&&tem('SN2'))av.push(`«${v.t}» foi classificado como VI, mas há um SN2.`);
+      if(v.r!=='VTDI'&&v.r!=='V'&&tem('SN3'))av.push(`«${v.t}» foi classificado como ${v.r}, mas há um SN3.`);
+      const ob=[...sv.c,...o.c].find(n=>n.r==='SN2'),contra={VTD:/^objeto indireto/i,VTI:/^objeto direto/i}[v.r];
+      if(ob&&contra&&contra.test(ob.fn))av.push(`«${v.t}» foi classificado como ${v.r}, mas «${ob.t}» foi descrito como ${ob.fn.toLowerCase()}.`);
     }
   }
   return av;
