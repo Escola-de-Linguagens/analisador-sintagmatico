@@ -385,6 +385,7 @@ function validate(a,frase){
       n.r==='Det'||n.r==='Núcleo'||n.r==='Rel + Det'?['SV','Oração','Período'].includes(p):
       p==='Período'?n.r!=='Oração':false;
     if(errado)av.push(`${q} (${n.r}) não pode ficar diretamente dentro de ${p}.`);
+    if(n.r==='SN'&&(p==='SN2'||p==='SN3')&&pai.c.every(x=>x===n||/^Rel/.test(x.r)))av.push(`${q} (SN) é um agrupamento a mais: os elementos deveriam ficar direto em ${p}.`);
     // «Alunos novos» separado de «os»: o núcleo e seus modificadores ficam no mesmo SN.
     if(ehSN(n.r)&&!n.c.some(x=>x.k==='nuc'||x.k==='SN'||x.r==='Oração'))av.push(`${q} (${n.r}) veio sem núcleo.`);
   });
@@ -777,7 +778,8 @@ document.getElementById('f').addEventListener('submit',async e=>{
     if(!r.ok)throw{code:d.erro||'http_'+r.status};
     const a=d.anotacao;
     if(!a){const motivo=`O modelo não devolveu uma anotação em JSON válido${d.uso&&d.uso.tentativas>1?', nem na segunda tentativa':''}.`;render({frase,status:'inconclusiva',motivo,_avisos:[]},{bruto:d.bruto,uso:d.uso});painel(d.analise_id,'inconclusiva',[motivo]);return}
-    const {arvore,erros}=montar(a,frase);
+    // Quando o próprio modelo recusa, a árvore parcial que às vezes vem junto não vale nada: só o motivo aparece.
+    const {arvore,erros}=a.status==='inconclusiva'?{arvore:null,erros:[]}:montar(a,frase);
     const a2={...a,arvore};
     const av=[...erros,...validate(a2,frase)];
     const view={...a2,frase,_avisos:av};
