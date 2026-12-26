@@ -121,7 +121,7 @@ div.dg>ul{width:max-content;margin-inline:auto;padding-top:0}
 .dg li:only-child::after{border-left:1.5px solid var(--ln)}
 .dg>ul>li{padding-top:0}.dg>ul>li::before,.dg>ul>li::after{display:none}
 .dg .dn{background:var(--c);color:#fff;min-height:0;padding:6px 12px;border-radius:8px;font-weight:400;font-size:14px;line-height:1.3;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
-.dg .dn b{font-weight:600}.dg .dn .cnt{font-size:12px;opacity:.85}.dg .dn .fn{font-size:12.5px;opacity:.92;max-width:24ch}
+.dg .dn b{font-weight:600}.dg .dn .fn{font-size:12.5px;opacity:.92;max-width:24ch}
 .dg .dn[aria-expanded=false]{outline:2px dashed var(--c);outline-offset:2px}
 /* Frase na base: cada ramo se estica até o fundo da árvore, então as palavras ficam numa linha só, na ordem da frase.
    Os irmãos de um ramo têm a mesma altura (align-items: stretch); a lista de filhos ocupa o resto do ramo, e uma haste
@@ -269,10 +269,9 @@ textarea:focus,.cats input:focus-visible,.decb:focus-visible{outline:3px solid v
     <div><span class="sw" style="border:2px dashed var(--ox)"></span><span><b>[nós], tracejado</b>: sujeito subentendido, fora da frase.</span></div>
     <div><span class="sw" style="border:3px dotted var(--ox)"></span><span><b>[ ? ], pontilhado</b>: sujeito indeterminado.</span></div>
   </div>
-  <p class="small" style="margin:16px 0 0;font-size:14px;max-width:90ch"><b>Det</b>: determinante. <b>E M Adj</b> e <b>E M Adv</b>: elementos modificadores. <b>Rel</b>: preposição ou conjunção. <b>VI, VTD, VTI, VTDI</b>: verbo intransitivo, transitivo direto, indireto, direto e indireto. Quando a oração não tem sujeito, não há SN1.</p>
+  <p class="small" style="margin:16px 0 0;font-size:14px;max-width:90ch"><b>Det</b>: determinante. <b>E M Adj</b> e <b>E M Adv</b>: elementos modificadores. <b>Conectivo</b>: preposição ou conjunção. <b>VI, VTD, VTI, VTDI</b>: verbo intransitivo, transitivo direto, indireto, direto e indireto. Quando a oração não tem sujeito, não há SN1.</p>
   <ul class="howto">
     <li>Passe o mouse, toque ou use a tecla Tab num elemento para ver classe, relação e função.</li>
-    <li><b>«SN - 2», «SV - 3»</b>: quantos elementos estão expressos no primeiro nível do bloco.</li>
     <li><b>Diagrama</b> é a vista padrão; <b>Blocos</b> mostra os blocos encaixados. A escolha fica guardada neste navegador.</li>
     <li>No diagrama, clique num rótulo (SN1, SV…) para recolher ou expandir o ramo; nos blocos, clique no cabeçalho.</li>
     <li>Árvores largas: deslize para os lados ou use <b>Ajustar à largura</b>.</li>
@@ -286,7 +285,7 @@ textarea:focus,.cats input:focus-visible,.decb:focus-visible{outline:3px solid v
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 /* núcleo:início. Funções puras, sem DOM. deploy/worker/test/nucleo.test.mjs lê este trecho e o testa. */
 const VERBOS=['V','VI','VTD','VTI','VTDI'];
-const ROTULOS=['Período','Oração','EI','SN','SN1','SN2','SN3','SV','Det','Núcleo','E M Adj','E M Adv','Rel','Rel + Det',...VERBOS,'VL','Aux'];
+const ROTULOS=['Período','Oração','EI','SN','SN1','SN2','SN3','SV','Det','Núcleo','E M Adj','E M Adv','Conectivo','Conectivo + Det',...VERBOS,'VL','Aux'];
 // Só estes podem ter elementos internos.
 const COM_FILHOS=['Período','Oração','EI','SN','SN1','SN2','SN3','SV','E M Adj','E M Adv'];
 const SUJEITOS={simples:'Sujeito simples',composto:'Sujeito composto',subentendido:'Sujeito subentendido',indeterminado:'Sujeito indeterminado','sem sujeito':'Oração sem sujeito',oracional:'Sujeito oracional'};
@@ -306,6 +305,8 @@ function tipo(n){
   return r==='Núcleo'||VERBOS.includes(r)||(r==='E M Adj'&&n.nuc)?'nuc':'base';
 }
 
+// Até 25/12/2026 o rótulo era «Rel»; análises gravadas antes disso (e o Worker antigo) ainda o usam.
+const atual=r=>r.replace(/^Rel(?= \+ Det$|$)/,'Conectivo');
 // Monta a árvore a partir da lista plana "nos" (id + pai) e põe os elementos na ordem da frase.
 function montar(a,frase){
   const er=[];
@@ -316,7 +317,7 @@ function montar(a,frase){
     if(!n||typeof n!=='object'||n.id==null){er.push('Um elemento da árvore veio sem identificação e ficou de fora do desenho.');continue}
     const id=String(n.id);
     if(M.has(id)){er.push(`Dois elementos da árvore vieram com a mesma identificação (um deles é «${n.t||n.r||''}»), então um deles ficou de fora.`);continue}
-    M.set(id,{r:String(n.r??''),t:String(n.t??''),cl:String(n.cl??''),fn:String(n.fn??''),nuc:n.nuc===true,alvo:n.alvo==null?null:String(n.alvo),c:[],id,pai:n.pai==null?null:String(n.pai)});
+    M.set(id,{r:atual(String(n.r??'')),t:String(n.t??''),cl:String(n.cl??''),fn:String(n.fn??''),nuc:n.nuc===true,alvo:n.alvo==null?null:String(n.alvo),c:[],id,pai:n.pai==null?null:String(n.pai)});
   }
   const raizes=[...M.values()].filter(n=>n.pai===null);
   if(raizes.length!==1)er.push(raizes.length?`A análise deveria partir de uma única raiz, mas veio dividida em ${raizes.length} partes soltas.`:'A análise não indicou qual é a Oração principal.');
@@ -382,11 +383,11 @@ function validate(a,frase){
       n.r==='SN3'?!(['SV','Oração'].includes(p)||ehSN(p)):
       n.r==='SN'?['Oração','Período'].includes(p):
       n.r==='VL'||n.r==='Aux'||VERBOS.includes(n.r)?p!=='SV':
-      n.r==='Det'||n.r==='Núcleo'||n.r==='Rel + Det'?['SV','Oração','Período'].includes(p):
+      n.r==='Det'||n.r==='Núcleo'||n.r==='Conectivo + Det'?['SV','Oração','Período'].includes(p):
       p==='Período'?n.r!=='Oração':false;
     if(errado)av.push(`${q} (${n.r}) não pode ficar diretamente dentro de ${p}.`);
-    if(n.r==='SN'&&(p==='SN2'||p==='SN3')&&pai.c.every(x=>x===n||/^Rel/.test(x.r)))av.push(`${q} (SN) é um agrupamento a mais: os elementos deveriam ficar direto em ${p}.`);
-    if(n.r==='Rel + Det'&&/^(o|a|os|as|uma?|uns|umas)$/i.test(n.t.trim()))av.push(`${q} é só um artigo, e não uma contração de preposição com determinante.`);
+    if(n.r==='SN'&&(p==='SN2'||p==='SN3')&&pai.c.every(x=>x===n||/^Conectivo/.test(x.r)))av.push(`${q} (SN) é um agrupamento a mais: os elementos deveriam ficar direto em ${p}.`);
+    if(n.r==='Conectivo + Det'&&/^(o|a|os|as|uma?|uns|umas)$/i.test(n.t.trim()))av.push(`${q} é só um artigo, e não uma contração de preposição com determinante.`);
     // Oração disfarçada de modificador simples: «que li», «de que gosto», «quando cheguei».
     if(/^E M/.test(n.r)&&!n.c.length&&/^((a|de|em|com|por|para|sobre) )?(que|quem|cuj[oa]s?|onde|quando|porque|embora|enquanto|se) \S/i.test(n.t.trim()))av.push(`${q} é uma oração dentro de outra, e não um modificador simples. Este teste ainda não analisa período composto.`);
     // «Alunos novos» separado de «os»: o núcleo e seus modificadores ficam no mesmo SN.
@@ -496,14 +497,14 @@ const EX=[
   ['s','o','SN1','Eu','Pronome pessoal substantivo','Sujeito simples'],['1','s','Núcleo','Eu','Pronome pessoal substantivo',NS],
   ['v','o','SV','entreguei dois presentes lindos à minha amiga ontem',GV,VERBAL],['2','v','VTDI','entreguei',VS,NV],
   ['c','v','SN2','dois presentes lindos',GN,'Objeto direto'],['3','c','Det','dois','Numeral cardinal adjetivo',AA],['4','c','Núcleo','presentes',SUB,'Núcleo do objeto direto'],['5','c','E M Adj','lindos','Adjetivo',AA,{alvo:'4'}],
-  ['d','v','SN3','à minha amiga','Grupo introduzido por preposição','Objeto indireto'],['6','d','Rel + Det','à','Preposição «a» + artigo definido «a»','Ligação exigida pela regência; artigo determinante de «amiga»'],['7','d','Det','minha','Pronome possessivo adjetivo',AA],['8','d','Núcleo','amiga',SUB,'Núcleo do objeto indireto'],
+  ['d','v','SN3','à minha amiga','Grupo introduzido por preposição','Objeto indireto'],['6','d','Conectivo + Det','à','Preposição «a» + artigo definido «a»','Ligação exigida pela regência; artigo determinante de «amiga»'],['7','d','Det','minha','Pronome possessivo adjetivo',AA],['8','d','Núcleo','amiga',SUB,'Núcleo do objeto indireto'],
   ['9','v','E M Adv','ontem','Advérbio de tempo','Adjunto adverbial de tempo',{alvo:'2'}]]),
  ex('João deu um presente à amiga.',{predicado:VERBAL,tipo_sujeito:'simples'},[
   ['o',null,'Oração','João deu um presente à amiga'],
   ['s','o','SN1','João','Substantivo próprio','Sujeito simples'],['1','s','Núcleo','João','Substantivo próprio',NS],
   ['v','o','SV','deu um presente à amiga',GV,VERBAL],['2','v','VTDI','deu',VS,NV],
   ['c','v','SN2','um presente',GN,'Objeto direto'],['3','c','Det','um','Artigo indefinido',AA],['4','c','Núcleo','presente',SUB,'Núcleo do objeto direto'],
-  ['d','v','SN3','à amiga','Grupo introduzido por preposição','Objeto indireto'],['5','d','Rel + Det','à','Preposição «a» + artigo definido «a»','Ligação exigida pela regência; artigo determinante de «amiga»'],['6','d','Núcleo','amiga',SUB,'Núcleo do objeto indireto']]),
+  ['d','v','SN3','à amiga','Grupo introduzido por preposição','Objeto indireto'],['5','d','Conectivo + Det','à','Preposição «a» + artigo definido «a»','Ligação exigida pela regência; artigo determinante de «amiga»'],['6','d','Núcleo','amiga',SUB,'Núcleo do objeto indireto']]),
  ex('A aula ficou muito clara.',{predicado:'Predicado nominal',tipo_sujeito:'simples'},[
   ['o',null,'Oração','A aula ficou muito clara'],
   ['s','o','SN1','A aula',GN,'Sujeito simples'],['1','s','Det','A',ART,AA],['2','s','Núcleo','aula',SUB,NS],
@@ -523,7 +524,7 @@ const EX=[
   ['7','v','E M Adv','ontem','Advérbio de tempo','Adjunto adverbial de tempo',{alvo:'4'}]]),
  ex('Pedro e Maria chegaram.',{predicado:VERBAL,tipo_sujeito:'composto'},[
   ['o',null,'Oração','Pedro e Maria chegaram'],
-  ['s','o','SN1','Pedro e Maria','Grupo nominal coordenado','Sujeito composto'],['1','s','Núcleo','Pedro','Substantivo próprio',NS],['2','s','Rel','e','Conjunção coordenativa aditiva','Ligação entre os núcleos do sujeito'],['3','s','Núcleo','Maria','Substantivo próprio',NS],
+  ['s','o','SN1','Pedro e Maria','Grupo nominal coordenado','Sujeito composto'],['1','s','Núcleo','Pedro','Substantivo próprio',NS],['2','s','Conectivo','e','Conjunção coordenativa aditiva','Ligação entre os núcleos do sujeito'],['3','s','Núcleo','Maria','Substantivo próprio',NS],
   ['v','o','SV','chegaram',GV,VERBAL],['4','v','VI','chegaram',VS,NV]]),
  ex('Chegamos cedo.',{predicado:VERBAL,tipo_sujeito:'subentendido',sujeito:'nós'},[
   ['o',null,'Oração','Chegamos cedo'],
@@ -539,7 +540,7 @@ const EX=[
   ['o',null,'Oração','Tenho certeza de que ele virá'],
   ['v','o','SV','Tenho certeza de que ele virá',GV,VERBAL],['1','v','VTD','Tenho',VS,NV],
   ['c','v','SN2','certeza de que ele virá',GN,'Objeto direto'],['2','c','Núcleo','certeza',SUB,'Núcleo do objeto direto'],
-  ['d','c','SN3','de que ele virá','Oração subordinada substantiva introduzida por preposição','Complemento nominal de «certeza»'],['3','d','Rel','de','Preposição','Ligação exigida pela regência de «certeza»'],['4','d','Rel','que','Conjunção integrante','Introduz a oração encaixada'],
+  ['d','c','SN3','de que ele virá','Oração subordinada substantiva introduzida por preposição','Complemento nominal de «certeza»'],['3','d','Conectivo','de','Preposição','Ligação exigida pela regência de «certeza»'],['4','d','Conectivo','que','Conjunção integrante','Introduz a oração encaixada'],
   ['o2','d','Oração','ele virá'],['s','o2','SN1','ele','Pronome pessoal substantivo','Sujeito simples'],['5','s','Núcleo','ele','Pronome pessoal substantivo',NS],
   ['w','o2','SV','virá',GV,VERBAL],['6','w','VI','virá',VS,NV]])
 ];
@@ -550,21 +551,20 @@ const STATUS={candidato:['Exemplo candidato, aguarda aprovação','b-rev'],candi
 // Nas caixas entram só o rótulo e a palavra. Classe, relação e função ficam no quadro e nos detalhes (INFO).
 let INFO=new Map();
 const escopo=(n,e)=>['SN','SV','EI'].includes(n.k)?n.k:e;
-const contagem=n=>n.k==='SN'||n.k==='SV'?`${n.k} - ${n.c.length}`:'';
 const composto=(n,a)=>n.r==='SN1'&&a.tipo_sujeito==='composto'?' suj-comp':'';
 const folha=(n,e)=>{const nuc=n.k==='nuc';return`<div class="leaf ${nuc?'nuc':''} in-${escopo(n,e)}" data-i="${esc(n.id)}" tabindex="0" role="button"><span class="l"><b>${esc(n.r)}</b>${nuc&&n.r!=='Núcleo'?'<span class="sr">, núcleo</span>':''}</span><span class="w">${esc(n.t)}</span></div>`};
 
 function node(n,e,a){
   if(!n.c.length)return folha(n,e);
-  const s=escopo(n,e),ct=contagem(n);
-  return `<details class="blk k-${n.k} in-${s}${composto(n,a)}" open><summary data-i="${esc(n.id)}"><b>${esc(n.r)}</b>${ct?` <span>${ct}</span>`:''} <span class="q">«${esc(n.t)}»</span></summary><div class="kids">${n.ghost||''}${n.c.map(c=>node(c,s,a)).join('')}</div></details>`;
+  const s=escopo(n,e);
+  return `<details class="blk k-${n.k} in-${s}${composto(n,a)}" open><summary data-i="${esc(n.id)}"><b>${esc(n.r)}</b> <span class="q">«${esc(n.t)}»</span></summary><div class="kids">${n.ghost||''}${n.c.map(c=>node(c,s,a)).join('')}</div></details>`;
 }
 
 // Mesma árvore desenhada como diagrama: rótulo em cima, ramos ligados por linhas, palavras embaixo.
 function dnode(n,e,a,d=0){
   if(!n.c.length)return `<li class="fo" style="--d:${d}"><span class="haste" aria-hidden="true"></span>${folha(n,e)}</li>`;
-  const s=escopo(n,e),ct=contagem(n);
-  return `<li style="--d:${d}"><button type="button" class="dn k-${n.k} in-${s}${composto(n,a)}" aria-expanded="true" data-i="${esc(n.id)}"><b>${esc(n.r)}</b>${ct?`<span class="cnt">${ct}</span>`:''}</button><span class="q">«${esc(n.t)}»</span><ul>${n.ghost?`<li class="fo" style="--d:${d+1}"><span class="haste" aria-hidden="true"></span>${n.ghost}</li>`:''}${n.c.map(c=>dnode(c,s,a,d+1)).join('')}</ul></li>`;
+  const s=escopo(n,e);
+  return `<li style="--d:${d}"><button type="button" class="dn k-${n.k} in-${s}${composto(n,a)}" aria-expanded="true" data-i="${esc(n.id)}"><b>${esc(n.r)}</b></button><span class="q">«${esc(n.t)}»</span><ul>${n.ghost?`<li class="fo" style="--d:${d+1}"><span class="haste" aria-hidden="true"></span>${n.ghost}</li>`:''}${n.c.map(c=>dnode(c,s,a,d+1)).join('')}</ul></li>`;
 }
 
 // Marcador do sujeito que não está escrito na frase. Não conta como elemento.
@@ -721,7 +721,7 @@ if(codigo)showApp();else showGate();
 // Painel de avaliação da Especialista Linguística. Salvar não chama o modelo.
 const DEC={candidata:[['aprovada','Aprovar','A análise está correta como veio.'],['corrigida','Corrigir','Há erros que eu sei corrigir.'],['rejeitada','Rejeitar','Está errada demais para corrigir.']],
   inconclusiva:[['recusa_correta','Recusa correta','Não dava para analisar com segurança.'],['recusa_indevida','Deveria ter analisado','A frase tinha uma análise clara.']]};
-const CATS=[['sujeito','Sujeito'],['nucleo','Núcleo'],['funcao','Função (OD, OI, E M Adj, E M Adv…)'],['encaixe','Encaixe (bloco no lugar errado)'],['rotulo','Rótulo ou contagem (SN1, SN - Nº…)'],['predicado','Tipo de predicado'],['morfologia','Quadro morfossintático'],['recusa','Deveria ter sido recusada'],['outro','Outro']];
+const CATS=[['sujeito','Sujeito'],['nucleo','Núcleo'],['funcao','Função (OD, OI, E M Adj, E M Adv…)'],['encaixe','Encaixe (bloco no lugar errado)'],['rotulo','Rótulo (SN1, SN2, SV…)'],['predicado','Tipo de predicado'],['morfologia','Quadro morfossintático'],['recusa','Deveria ter sido recusada'],['outro','Outro']];
 function painel(id,status,avisos){
   const box=document.createElement('section');box.className='rev';
   if(!id){box.innerHTML='<h2>Avaliação da especialista</h2><p class="note">Esta análise não foi registrada, então a avaliação não pode ser salva. Tente analisar a frase de novo.</p>';out.append(box);return}
