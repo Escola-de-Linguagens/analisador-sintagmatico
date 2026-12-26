@@ -411,7 +411,8 @@ function validate(a,frase){
   if(!SUJEITOS[ts])av.push('A análise não indicou o tipo de sujeito.');
   else if(['simples','composto','oracional'].includes(ts)){
     if(!sn1.length)av.push(`${SUJEITOS[ts]} indicado, mas a árvore não tem SN1.`);
-    if(a.sujeito)av.push(`O modelo indicou sujeito subentendido («${a.sujeito}»), mas o sujeito está escrito na frase.`);
+    // Repetir o texto do SN1 em "sujeito" é só redundância; outro texto é contradição.
+    if(a.sujeito&&!(sn1[0]&&palavras(sn1[0].t).join(' ')===palavras(a.sujeito).join(' ')))av.push(`O modelo indicou sujeito subentendido («${a.sujeito}»), mas o sujeito está escrito na frase.`);
     if(sn1.length===1){const nu=sn1[0].c.filter(n=>n.k==='nuc'||n.r==='SN').length;
       if(ts==='simples'&&nu>1)av.push('O sujeito foi indicado como simples, mas o SN1 tem mais de um núcleo.');
       if(ts==='composto'&&nu<2)av.push('O sujeito foi indicado como composto, mas o SN1 tem um só núcleo.')}
@@ -426,6 +427,8 @@ function validate(a,frase){
     const sig=sv.c.filter(n=>VERBOS.includes(n.r)),vl=sv.c.filter(n=>n.r==='VL'),tem=r=>[...sv.c,...o.c].some(n=>n.r===r);
     const pred=sv.c.filter(n=>(n.r==='E M Adj'&&(n.nuc||n.c.some(x=>x.k==='nuc')))||n.r==='SN');
     const p=String(a.predicado||'');
+    percorre(o,n=>{if(!/verbo-nominal/i.test(p)&&/predicativo do objeto/i.test(n.fn))av.push(`«${n.t}» é predicativo do objeto, então o predicado deveria ser verbo-nominal.`)});
+    if(/verbo-nominal/i.test(p))percorre(o,(n,pai)=>{if(/^predicativo/i.test(n.fn)&&pai&&ehSN(pai.r))av.push(`«${n.t}» é predicativo e deveria ficar direto no SV, fora de ${pai.r}.`)});
     if(/verbo-nominal/i.test(p)){if(!sig.length||!pred.length)av.push('O predicado verbo-nominal precisa de dois núcleos: um verbal e um nominal.')}
     else if(/verbal/i.test(p)){if(!sig.length)av.push('O predicado verbal veio sem verbo significativo como núcleo.');if(vl.length)av.push(`«${vl[0].t}» é verbo de ligação, mas o predicado foi indicado como verbal.`);if(pred.length)av.push(`«${pred[0].t}» é núcleo predicativo, mas o predicado foi indicado como verbal.`)}
     else if(/nominal/i.test(p)){if(!vl.length)av.push('O predicado nominal veio sem verbo de ligação.');if(sig.length)av.push(`«${sig[0].t}» foi marcado como núcleo verbal, mas o predicado é nominal.`);if(!tem('SN2'))av.push('O predicado nominal veio sem o SN2 predicativo.')}
@@ -455,7 +458,7 @@ function quadro(a){
   const L=[],porId=new Map();
   if(!a.arvore)return L;
   percorre(a.arvore,n=>porId.set(n.id,n));
-  if(a.sujeito)L.push([`[${a.sujeito}]`,'Não expresso; recuperado pela flexão do verbo ou pelo contexto','SN1 não expresso',SUJEITOS.subentendido]);
+  if(a.sujeito&&a.tipo_sujeito==='subentendido')L.push([`[${a.sujeito}]`,'Não expresso; recuperado pela flexão do verbo ou pelo contexto','SN1 não expresso',SUJEITOS.subentendido]);
   else if(a.tipo_sujeito==='indeterminado'||a.tipo_sujeito==='sem sujeito')L.push(['—','—','Sem SN1',SUJEITOS[a.tipo_sujeito]]);
   const rec=(n,pai)=>{
     if(n.k!=='O'){
@@ -559,7 +562,7 @@ function dnode(n,e,a,d=0){
 
 // Marcador do sujeito que não está escrito na frase. Não conta como elemento.
 function sujeitoOculto(a){
-  if(a.sujeito)return`<div class="ghost-subj" data-i="_suj" tabindex="0" role="button"><b>SN1</b> [${esc(a.sujeito)}]</div>`;
+  if(a.sujeito&&a.tipo_sujeito==='subentendido')return`<div class="ghost-subj" data-i="_suj" tabindex="0" role="button"><b>SN1</b> [${esc(a.sujeito)}]</div>`;
   if(a.tipo_sujeito==='indeterminado')return'<div class="ghost-subj ind" data-i="_suj" tabindex="0" role="button"><b>SN1</b> [ ? ]</div>';
   return'';
 }
@@ -570,7 +573,7 @@ function preparar(a){
   percorre(a.arvore,(n,pai)=>INFO.set(n.id,n.k==='O'?{t:n.t,linhas:[['Relação',n.r]]}:{t:n.t,linhas:[['Classe ou formação',n.cl],['Relação',relacao(n,pai,porId)],['Função',n.fn]]}));
   const s=sujeitoOculto(a);
   if(!s)return;
-  INFO.set('_suj',{t:a.sujeito?`[${a.sujeito}]`:'[ ? ]',linhas:[['Relação','SN1 não expresso'],['Função',SUJEITOS[a.tipo_sujeito]||SUJEITOS.subentendido]]});
+  INFO.set('_suj',{t:a.tipo_sujeito==='subentendido'?`[${a.sujeito}]`:'[ ? ]',linhas:[['Relação','SN1 não expresso'],['Função',SUJEITOS[a.tipo_sujeito]||SUJEITOS.subentendido]]});
   const o=a.arvore.r==='Oração'?a.arvore:a.arvore.c.find(n=>n.r==='Oração');if(o)o.ghost=s;
 }
 
