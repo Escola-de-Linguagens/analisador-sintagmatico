@@ -328,8 +328,49 @@ function montar(a,frase){
   let vistos=0;percorre(raiz,()=>vistos++);
   if(!soltos&&raizes.length===1&&vistos<M.size)er.push('Parte da árvore ficou sem ligação com a Oração principal.');
   percorre(raiz,n=>{n.k=tipo(n)});
-  ordenar(raiz,palavras(frase??raiz.t));
+  const W=palavras(frase??raiz.t);
+  ordenar(raiz,W);
+  if(normalizar(raiz))ordenar(raiz,W);
   return{arvore:raiz,erros:er};
+}
+
+// Contrações de preposição com artigo: [preposição, artigo]. Só as que não deixam dúvida.
+const CONTRACOES=Object.fromEntries([['de','d','o a os as um uma uns umas'],['em','n','o a os as um uma uns umas'],['por','pel','o a os as']]
+  .flatMap(([p,ini,arts])=>arts.split(' ').map(x=>[ini+x,[p,x]])).concat([['ao',['a','o']],['aos',['a','os']],['à',['a','a']],['às',['a','as']]]));
+// Ajusta a árvore ao padrão da Escola sem mudar as relações (decisões da especialista de 26/12/2026, em docs/regras/README.md).
+// Devolve true se mudou algo.
+function normalizar(raiz){
+  let mudou=false;
+  const troca=new Map(); // id retirado -> id do elemento que ficou no lugar
+  const rec=n=>{
+    // SN intermediário: «da [inocência do réu]» passa a ter os elementos direto no SN3.
+    let i;
+    while(ehSN(n.r)&&(i=n.c.findIndex(x=>x.r==='SN'&&x.c.length))>=0&&n.c.every((x,j)=>j===i||/^Conectivo/.test(x.r))){
+      const x=n.c[i];troca.set(x.id,n.id);n.c.splice(i,1,...x.c);mudou=true;
+    }
+    n.c.forEach((x,j)=>{
+      // «da», «no», «à» diante de um nome: preposição e artigo num box só.
+      const ct=x.r==='Conectivo'&&!x.c.length&&CONTRACOES[x.t.trim().toLowerCase()];
+      if(ct&&n.c.slice(j+1).some(y=>y.k==='nuc'||y.k==='SN')&&!['SV','Oração','Período'].includes(n.r)){
+        x.r='Conectivo + Det';mudou=true;
+        if(!/artigo/i.test(x.cl))x.cl=`Preposição «${ct[0]}» + artigo ${/^u/.test(ct[1])?'indefinido':'definido'} «${ct[1]}»`;
+      }
+    });
+    n.c.forEach(rec);
+    // Adjunto adnominal é E M Adj; o SN encaixado fica para o complemento nominal.
+    if(ehSN(n.r))for(const x of n.c){
+      if(x.r!=='SN'||!/^adjunto adnominal/i.test(x.fn))continue;
+      const nu=n.c.filter(y=>y.k==='nuc');
+      x.r='E M Adj';mudou=true;
+      if(nu.length===1)x.alvo=nu[0].id;
+      // Locução simples, como «do réu», é um box só.
+      if(x.c.length<=2&&x.c.every(y=>!y.c.length&&(/^Conectivo/.test(y.r)||y.r==='Núcleo'))){x.c.forEach(y=>troca.set(y.id,x.id));x.c=[];x.cl='Locução adjetiva'}
+      x.k=tipo(x);
+    }
+  };
+  rec(raiz);
+  percorre(raiz,n=>{while(troca.has(n.alvo))n.alvo=troca.get(n.alvo)});
+  return mudou;
 }
 
 // Localiza cada trecho na frase e ordena os irmãos por essa posição.
@@ -386,7 +427,6 @@ function validate(a,frase){
       n.r==='Det'||n.r==='Núcleo'||n.r==='Conectivo + Det'?['SV','Oração','Período'].includes(p):
       p==='Período'?n.r!=='Oração':false;
     if(errado)av.push(`${q} (${n.r}) não pode ficar diretamente dentro de ${p}.`);
-    if(n.r==='SN'&&(p==='SN2'||p==='SN3')&&pai.c.every(x=>x===n||/^Conectivo/.test(x.r)))av.push(`${q} (SN) é um agrupamento a mais: os elementos deveriam ficar direto em ${p}.`);
     if(n.r==='Conectivo + Det'&&/^(o|a|os|as|uma?|uns|umas)$/i.test(n.t.trim()))av.push(`${q} é só um artigo, e não uma contração de preposição com determinante.`);
     // Oração disfarçada de modificador simples: «que li», «de que gosto», «quando cheguei».
     if(/^E M/.test(n.r)&&!n.c.length&&/^((a|de|em|com|por|para|sobre) )?(que|quem|cuj[oa]s?|onde|quando|porque|embora|enquanto|se) \S/i.test(n.t.trim()))av.push(`${q} é uma oração dentro de outra, e não um modificador simples. Este teste ainda não analisa período composto.`);
